@@ -10,6 +10,7 @@ Inter-session memory. Keep about 50 lines; never store credentials.
 - `mvn -q verify`: 783 tests, 0 failures/errors/skips (planning 174, tracking 162, ArchUnit 6). JaCoCo gate: 93.4 % on domain and application, 85.1 % overall. CI runs `mvn -B verify`.
 - Demo (`scripts/demo/`: demo-setup.sh, recognize.sh, make_animations.py, machines.json): model v4 (5 classes) Top-1 86.39 % / Top-3 97.47 % passes the default gates 85/95 with no override. Simulation: top-1 15/15 correct; 9/15 RECOGNIZED at 0.70, 6/15 UNCERTAIN with the correct first candidate.
 - Web and mobile E2E checked locally on 2026-11-28 (API + web + Expo Go simulator).
+- 2026-11-29 push reminders (FR-019): notifications V2 push_devices, /push-devices (CLIENT), reminders scheduled from WorkoutSessionScheduled (event now carries timeZone) and cancelled on WorkoutSessionFinished; Expo Push API verified end to end with an iPhone on Expo Go. Pitfall: Expo answers `data` as an object for a single message, so the request always sends a list.
 - Local database recreated on 2026-11-28: V6 had been applied before its content changed (checksum mismatch).
 
 ## Decisions
