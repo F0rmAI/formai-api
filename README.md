@@ -189,8 +189,8 @@ the client's current routine in sync, keeping both contexts decoupled.
 
 ### Notifications Context
 
-The Notifications Context delivers the messages other contexts ask for. Today it sends the
-password reset email (the only transactional email of the product):
+The Notifications Context delivers the messages other contexts ask for: the password reset
+email and the push workout reminders (FR-019):
 
 - `PasswordResetRequestedEventHandler` reacts, after commit, to the `PasswordResetRequested`
   event published by IAM and schedules a `Notification` with the reset link
@@ -210,7 +210,16 @@ password reset email (the only transactional email of the product):
   the token) or the provider response (which can echo the address). Without the key
   or sender address the application still starts and deliveries stay `FAILED`.
 
-It has no REST endpoints and depends on no other context's facade.
+- Push reminders: the mobile app registers its Expo push token with `POST /api/v1/push-devices`
+  (CLIENT, idempotent; a token known for another account moves to the caller) and removes it with
+  `DELETE /api/v1/push-devices/{token}` on sign-out. `WorkoutSessionScheduledEventHandler` reacts
+  to tracking's `WorkoutSessionScheduled` and schedules one `WORKOUT_REMINDER` push per device at
+  `NOTIFICATIONS_REMINDER_HOUR` (default 7) of the client's own day, or at once when that hour has
+  passed; `WorkoutSessionFinishedEventHandler` cancels the pending reminders. `ExpoPushDeliveryService`
+  sends through Expo's push service (`POST https://exp.host/--/api/v2/push/send`); `EXPO_ACCESS_TOKEN`
+  is only needed when the Expo project enforces push security. Tokens are never logged.
+
+It depends on no other context's facade; it listens to IAM and Tracking domain events.
 
 ### Catalog Context
 

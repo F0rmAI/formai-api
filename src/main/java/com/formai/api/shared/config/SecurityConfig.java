@@ -64,7 +64,8 @@ public class SecurityConfig {
                                         .requestMatchers(
                                                 "/api/v1/recognition-attempts/**",
                                                 "/api/v1/manual-selections/**",
-                                                "/api/v1/recognizable-machines/**")
+                                                "/api/v1/recognizable-machines/**",
+                                                "/api/v1/push-devices/**")
                                         .hasAuthority("ROLE_CLIENT")
                                         .requestMatchers("/actuator/health")
                                         .permitAll() // healthchecks send no JWT

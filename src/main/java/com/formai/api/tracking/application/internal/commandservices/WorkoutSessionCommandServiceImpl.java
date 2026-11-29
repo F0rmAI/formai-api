@@ -80,7 +80,7 @@ public class WorkoutSessionCommandServiceImpl implements WorkoutSessionCommandSe
         var saved = workoutSessionRepository.save(session);
 
         eventPublisher.publishEvent(new WorkoutSessionScheduled(saved.getId().value(), saved.getClientId().value(),
-                saved.getScheduledFor(), saved.getDayLabel()));
+                saved.getScheduledFor(), saved.getDayLabel(), routine.getTimeZone().getId()));
         return Optional.of(saved);
     }
 
