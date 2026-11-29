@@ -72,6 +72,12 @@ notifications:
       base-url: https://api.brevo.com/v3
     from-address: ${SMTP_FROM_EMAIL:}   # sender verified in Brevo
     from-name: ${SMTP_FROM_NAME:FormAI}
+  push:
+    expo:
+      base-url: https://exp.host/--/api/v2
+      access-token: ${EXPO_ACCESS_TOKEN:}   # only when the Expo project enforces push security
+  reminders:
+    hour: ${NOTIFICATIONS_REMINDER_HOUR:7}   # local hour of the client's training day for the push reminder
   jobs:
     dispatcher:
       delay: ${NOTIFICATIONS_DISPATCHER_DELAY:PT1M}   # how often due notifications are sent

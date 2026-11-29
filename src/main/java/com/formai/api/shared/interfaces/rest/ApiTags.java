@@ -38,6 +38,10 @@ public final class ApiTags {
             "Trainer (web): a client's adherence report and progress "
                     + "charts. Client (mobile app): own progress charts over 4, 8 or 12 weeks.";
 
+    public static final String REMINDERS = "Reminders";
+    public static final String REMINDERS_DESCRIPTION =
+            "Client (mobile app): register or remove the phone that receives push workout reminders.";
+
     public static final String MACHINE_CATALOG = "Machine catalog";
     public static final String MACHINE_CATALOG_DESCRIPTION =
             "Administrator (web): register, review, publish and retire machines. Client and"

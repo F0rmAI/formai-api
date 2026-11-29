@@ -65,6 +65,7 @@ public class OpenApiConfiguration {
                 tag(ApiTags.ROUTINES, ApiTags.ROUTINES_DESCRIPTION),
                 tag(ApiTags.WORKOUTS, ApiTags.WORKOUTS_DESCRIPTION),
                 tag(ApiTags.PROGRESS, ApiTags.PROGRESS_DESCRIPTION),
+                tag(ApiTags.REMINDERS, ApiTags.REMINDERS_DESCRIPTION),
                 tag(ApiTags.MACHINE_CATALOG, ApiTags.MACHINE_CATALOG_DESCRIPTION),
                 tag(ApiTags.MACHINE_RECOGNITION, ApiTags.MACHINE_RECOGNITION_DESCRIPTION),
                 tag(ApiTags.MACHINE_USAGE, ApiTags.MACHINE_USAGE_DESCRIPTION),
