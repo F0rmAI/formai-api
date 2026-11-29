@@ -12,13 +12,16 @@ mvn spring-boot:run                               # API on :8080, GET /actuator/
 mvn test                                          # full suite (no database needed)
 mvn test -Dtest=ArchitectureTest                  # ArchUnit module-boundary rules
 mvn test -Dtest=UserCommandServiceImplTest#<name> # single test method
+mvn verify                                        # full build: tests plus the JaCoCo gate (>= 70 % lines on domain and application)
 ```
 
 Swagger UI: `http://localhost:8080/swagger-ui/index.html`. There is no lint/format tool configured.
 
+Demo data and scripts live in `scripts/demo/` (see the README *Demo* section); photos and videos are never committed.
+
 ## Architecture
 
-Modular monolith with DDD: one Spring Boot deployable, base package `com.formai.api`. Each Bounded Context is a top-level package (`iam`, `clients`, `planning`, `tracking` and `notifications`) with four layers: `domain` / `application` / `infrastructure` / `interfaces`. `shared` is cross-cutting infrastructure, not a Bounded Context.
+Modular monolith with DDD: one Spring Boot deployable, base package `com.formai.api`. Each Bounded Context is a top-level package (`iam`, `clients`, `planning`, `tracking`, `catalog`, `recognition` and `notifications`) with four layers: `domain` / `application` / `infrastructure` / `interfaces`. `shared` is cross-cutting infrastructure, not a Bounded Context.
 
 Boundaries are enforced by `ArchitectureTest` (ArchUnit) and fail the build:
 - `domain` must not depend on Spring, JPA or Hibernate.
@@ -46,7 +49,7 @@ Conventions that span several files:
 
 ## Testing
 
-Tests run without a database. The `iam` module has a worked example per layer to copy for new modules: `UserTest` (domain), `UserCommandServiceImplTest` / `UserQueryServiceImplTest` (application), `IamContextFacadeImplTest` (facade), `UserRepositoryImplTest` (persistence), and one `@WebMvcTest` per controller that imports the real `SecurityConfig`. Controller tests authenticate with a request post-processor, `.with(user(HOLDER_ID).roles("TRAINER"))`, not `@WithMockUser`: controllers read the trainer or client id from `Authentication.getName()`, so the username must be a real id. Every module (`clients`, `planning`, `tracking`, `notifications`) follows the same layout, with a `*TestData` fixture class per module. Scheduled jobs and event handlers are plain Mockito tests that call the date-parameterised method (e.g. `runFor(TODAY)`), not the `LocalDate.now()` entry point.
+Tests run without a database. The `iam` module has a worked example per layer to copy for new modules: `UserTest` (domain), `UserCommandServiceImplTest` / `UserQueryServiceImplTest` (application), `IamContextFacadeImplTest` (facade), `UserRepositoryImplTest` (persistence), and one `@WebMvcTest` per controller that imports the real `SecurityConfig`. Controller tests authenticate with a request post-processor, `.with(user(HOLDER_ID).roles("TRAINER"))`, not `@WithMockUser`: controllers read the trainer or client id from `Authentication.getName()`, so the username must be a real id. Every module (`clients`, `planning`, `tracking`, `catalog`, `recognition`, `notifications`) follows the same layout, with a `*TestData` fixture class per module. Scheduled jobs and event handlers are plain Mockito tests that call the date-parameterised method (e.g. `runFor(TODAY)`), not the `LocalDate.now()` entry point.
 
 ## Git
 
