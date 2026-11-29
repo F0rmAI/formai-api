@@ -7,6 +7,11 @@ spring:
     deserialization:
       accept-float-as-int: false
 
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:formai_db}
     username: ${DB_USER:quedena}
@@ -33,6 +38,18 @@ server:
   port: ${PORT:${SERVER_PORT:8080}}
 
 formai:
+  files:
+    root: ${FORMAI_FILES_ROOT:var}
+  catalog:
+    guide-drafts:
+      api-key: ${ANTHROPIC_API_KEY:}
+      model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+  recognition:
+    min-top-one-accuracy: ${FORMAI_RECOGNITION_MIN_TOP1:85}
+    min-top-three-accuracy: ${FORMAI_RECOGNITION_MIN_TOP3:95}
+    models-dir: ${FORMAI_RECOGNITION_MODELS_DIR:${formai.files.root}/models}
+  media:
+    public-base-url: ${FORMAI_MEDIA_PUBLIC_BASE_URL:/media}
   jwt:
     secret: ${JWT_SECRET}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:30}
@@ -61,7 +78,7 @@ notifications:
 
 documentation:
   application:
-    description: 'FormAI API — modular monolith (Bounded Contexts: iam, clients, planning, tracking, notifications)'
+    description: 'FormAI API — modular monolith (Bounded Contexts: iam, clients, planning, tracking, notifications, catalog, recognition)'
     version: '@project.version@'
 
 management:
