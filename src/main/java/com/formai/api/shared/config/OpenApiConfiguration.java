@@ -1,11 +1,6 @@
 package com.formai.api.shared.config;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import com.formai.api.shared.interfaces.rest.ApiTags;
-import org.springdoc.core.customizers.OpenApiCustomizer;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -14,6 +9,11 @@ import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.tags.Tag;
+
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,16 +32,20 @@ public class OpenApiConfiguration {
     @Value("${documentation.application.version}")
     private String applicationVersion;
 
-    @Bean 
+    @Bean
     public OpenAPI openApi() {
         return new OpenAPI()
-                .info(new Info()
-                        .title(applicationName)
-                        .description(applicationDescription)
-                        .version(applicationVersion)
-                        .license(new License().name("Apache 2.0").url("https://springdoc.org")))
-                .components(new Components()
-                        .addSecuritySchemes(COOKIE_AUTH_SCHEME, cookieAuthScheme()))
+                .info(
+                        new Info()
+                                .title(applicationName)
+                                .description(applicationDescription)
+                                .version(applicationVersion)
+                                .license(
+                                        new License()
+                                                .name("Apache 2.0")
+                                                .url("https://springdoc.org")))
+                .components(
+                        new Components().addSecuritySchemes(COOKIE_AUTH_SCHEME, cookieAuthScheme()))
                 .addSecurityItem(new SecurityRequirement().addList(COOKIE_AUTH_SCHEME));
     }
 
@@ -60,7 +64,11 @@ public class OpenApiConfiguration {
                 tag(ApiTags.EXERCISES, ApiTags.EXERCISES_DESCRIPTION),
                 tag(ApiTags.ROUTINES, ApiTags.ROUTINES_DESCRIPTION),
                 tag(ApiTags.WORKOUTS, ApiTags.WORKOUTS_DESCRIPTION),
-                tag(ApiTags.PROGRESS, ApiTags.PROGRESS_DESCRIPTION));
+                tag(ApiTags.PROGRESS, ApiTags.PROGRESS_DESCRIPTION),
+                tag(ApiTags.MACHINE_CATALOG, ApiTags.MACHINE_CATALOG_DESCRIPTION),
+                tag(ApiTags.MACHINE_RECOGNITION, ApiTags.MACHINE_RECOGNITION_DESCRIPTION),
+                tag(ApiTags.MACHINE_USAGE, ApiTags.MACHINE_USAGE_DESCRIPTION),
+                tag(ApiTags.RECOGNITION_MODELS, ApiTags.RECOGNITION_MODELS_DESCRIPTION));
     }
 
     private static Tag tag(String name, String description) {

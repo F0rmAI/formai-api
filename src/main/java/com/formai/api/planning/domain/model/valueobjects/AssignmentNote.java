@@ -1,6 +1,6 @@
 package com.formai.api.planning.domain.model.valueobjects;
 
-import com.formai.api.planning.domain.exceptions.InvalidAdjustmentException;
+import com.formai.api.planning.domain.exceptions.InvalidAssignedLoadException;
 
 // Optional free text the trainer leaves to the client with an assignment (FR-033).
 public record AssignmentNote(String value) {
@@ -9,11 +9,11 @@ public record AssignmentNote(String value) {
 
     public AssignmentNote {
         if (value == null || value.isBlank()) {
-            throw new InvalidAdjustmentException("A note cannot be blank");
+            throw new InvalidAssignedLoadException("A note cannot be blank");
         }
         value = value.strip();
         if (value.length() > MAX_LENGTH) {
-            throw new InvalidAdjustmentException("A note has at most " + MAX_LENGTH + " characters");
+            throw new InvalidAssignedLoadException("A note has at most " + MAX_LENGTH + " characters");
         }
     }
 }

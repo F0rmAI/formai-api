@@ -2,7 +2,7 @@ package com.formai.api.planning.interfaces.rest;
 
 import com.formai.api.planning.domain.exceptions.AssignmentNotFoundException;
 import com.formai.api.planning.domain.exceptions.ClientAccessDeniedException;
-import com.formai.api.planning.domain.exceptions.InvalidAdjustmentException;
+import com.formai.api.planning.domain.exceptions.InvalidAssignedLoadException;
 import com.formai.api.planning.domain.exceptions.RoutineNotFoundException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -25,8 +25,8 @@ public class AssignmentsControllerAdvice {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler(InvalidAdjustmentException.class)
-    public ProblemDetail handleInvalidAdjustment(InvalidAdjustmentException ex) {
+    @ExceptionHandler(InvalidAssignedLoadException.class)
+    public ProblemDetail handleInvalidAssignedLoad(InvalidAssignedLoadException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
     }
 }

@@ -64,4 +64,18 @@ public class FlywayConfig {
                 .load();
         return new FlywayMigrationInitializer(flyway, null);
     }
+    @Bean
+    public FlywayMigrationInitializer catalogFlywayMigrationInitializer(DataSource dataSource) {
+        var flyway = Flyway.configure().dataSource(dataSource).schemas("catalog")
+                .table("flyway_catalog_machines").locations("classpath:db/migration/catalog").load();
+        return new FlywayMigrationInitializer(flyway, null);
+    }
+
+    @Bean
+    public FlywayMigrationInitializer recognitionFlywayMigrationInitializer(DataSource dataSource) {
+        var flyway = Flyway.configure().dataSource(dataSource).schemas("recognition")
+                .table("flyway_recognition_recognition_models").locations("classpath:db/migration/recognition").load();
+        return new FlywayMigrationInitializer(flyway, null);
+    }
+
 }

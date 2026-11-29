@@ -10,10 +10,12 @@ import com.formai.api.planning.domain.model.valueobjects.MuscleGroup;
 import com.formai.api.planning.domain.model.valueobjects.Pagination;
 import com.formai.api.planning.domain.repositories.ExerciseRepository;
 import com.formai.api.planning.infrastructure.persistence.transform.ExerciseJpaMapper;
+
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -27,6 +29,22 @@ public class ExerciseRepositoryImpl implements ExerciseRepository {
     public ExerciseRepositoryImpl(ExerciseJpaRepository jpaRepository, ExerciseJpaMapper mapper) {
         this.jpaRepository = jpaRepository;
         this.mapper = mapper;
+    }
+
+    @Override
+    public List<Exercise> findAllByMachineId(
+            com.formai.api.planning.domain.model.valueobjects.MachineId machineId) {
+        return jpaRepository.findAllByMachineId(machineId.value()).stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Exercise> findAllByIds(List<ExerciseId> ids) {
+        if (ids.isEmpty()) return List.of();
+        return jpaRepository.findAllById(ids.stream().map(ExerciseId::value).toList()).stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override
@@ -52,14 +70,28 @@ public class ExerciseRepositoryImpl implements ExerciseRepository {
     }
 
     @Override
-    public ExercisePage findAllAvailableTo(String holderId, Optional<String> search, Optional<MuscleGroup> muscleGroup,
-                                           Optional<ExerciseOrigin> origin, Optional<ExerciseStatus> status,
-                                           Pagination pagination) {
+    public ExercisePage findAllAvailableTo(
+            String holderId,
+            Optional<String> search,
+            Optional<MuscleGroup> muscleGroup,
+            Optional<ExerciseOrigin> origin,
+            Optional<ExerciseStatus> status,
+            Pagination pagination) {
         var pageRequest = PageRequest.of(pagination.page(), pagination.size(), BY_NAME);
-        var page = jpaRepository.findAllAvailableTo(holderId, search, muscleGroup.map(MuscleGroup::value),
-                origin.map(Enum::name), status.map(Enum::name), pageRequest);
-        return new ExercisePage(page.getContent().stream().map(mapper::toDomain).toList(),
-                pagination.page(), pagination.size(), page.getTotalElements(), page.getTotalPages());
+        var page =
+                jpaRepository.findAllAvailableTo(
+                        holderId,
+                        search,
+                        muscleGroup.map(MuscleGroup::value),
+                        origin.map(Enum::name),
+                        status.map(Enum::name),
+                        pageRequest);
+        return new ExercisePage(
+                page.getContent().stream().map(mapper::toDomain).toList(),
+                pagination.page(),
+                pagination.size(),
+                page.getTotalElements(),
+                page.getTotalPages());
     }
 
     @Override

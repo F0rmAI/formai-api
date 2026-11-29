@@ -52,7 +52,7 @@ public class ClientPlanQueryServiceImpl implements ClientPlanQueryService {
                 .flatMap(assignment -> routineRepository.findById(assignment.getRoutineId())
                         .map(routine -> new ActiveAssignment(query.clientId(), routine,
                                 assignment.getPeriod().startDate(), assignment.getTrainingDays(),
-                                assignment.getNote(), assignment.getAdjustments())));
+                                assignment.getNote(), assignment.getLoads())));
     }
 
     private static boolean isInEffectOn(Assignment assignment, LocalDate date) {

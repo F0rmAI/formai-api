@@ -7,17 +7,7 @@ public record MuscleGroup(String value) {
     // The muscle groups a new exercise can be filed under, the same ones the global catalog uses.
     // Exercises created before the list existed keep the value they were saved with.
     public static final List<MuscleGroup> STANDARD = List.of(
-            new MuscleGroup("Pectoral"),
-            new MuscleGroup("Espalda"),
-            new MuscleGroup("Hombros"),
-            new MuscleGroup("Bíceps"),
-            new MuscleGroup("Tríceps"),
-            new MuscleGroup("Core"),
-            new MuscleGroup("Glúteos"),
-            new MuscleGroup("Cuádriceps"),
-            new MuscleGroup("Isquiotibiales"),
-            new MuscleGroup("Pantorrillas"),
-            new MuscleGroup("Cuerpo completo"));
+            new MuscleGroup("Pecho"), new MuscleGroup("Espalda"), new MuscleGroup("Piernas"));
 
     public MuscleGroup {
         if (value == null || value.isBlank() || value.strip().length() > 60) {

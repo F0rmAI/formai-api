@@ -87,21 +87,21 @@ public class AssignmentsController {
         return ResponseEntity.ok(assignments);
     }
 
-    @Operation(summary = "Personalize a client's current assignment",
-            description = "Replaces the trainer's note and the client's own target load and rest per exercise of a " +
+    @Operation(summary = "Update a client's assigned loads",
+            description = "Replaces the trainer's note and the client's target load per exercise of a " +
                     "session, without changing the routine other clients may follow. A blank note removes it and " +
-                    "an empty list removes every adjustment. The client sees them on the next sync of the app.")
+                    "an empty list clears every assigned load. The client sees them on the next sync of the app.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "The personalized current assignment",
                     content = @Content(schema = @Schema(implementation = AssignmentResource.class))),
-            @ApiResponse(responseCode = "400", description = "Note too long or an adjustment without its exercise",
+            @ApiResponse(responseCode = "400", description = "Note too long or a load without its exercise",
                     content = @Content),
             @ApiResponse(responseCode = "403", description = "Missing or invalid JWT cookie, not a trainer, or not " +
                     "one of your clients", content = @Content),
             @ApiResponse(responseCode = "404", description = "The client has no current assignment",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "422", description = "An adjustment with negative values, with nothing to " +
-                    "change, repeated, or for an exercise the session does not prescribe",
+            @ApiResponse(responseCode = "422", description = "A missing or negative load, duplicated pair, or an exercise/session " +
+                    "outside the current version",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PutMapping("/current")

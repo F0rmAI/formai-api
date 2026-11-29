@@ -55,6 +55,9 @@ public class Exercise {
         this.machineId = command.machineId();
     }
 
+    /** Removes a retired machine while preserving the exercise and routine history. */
+    public void unlinkMachine() { this.machineId = null; }
+
     public boolean isGlobal() {
         return holderId == null;
     }

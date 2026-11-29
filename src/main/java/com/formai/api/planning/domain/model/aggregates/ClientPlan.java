@@ -42,7 +42,7 @@ public class ClientPlan {
         // which also repairs a plan left with the previous one after a failed transfer.
         this.holderId = command.holderId();
         var assignment = new Assignment(command.routineId(), AssignmentPeriod.startingOn(command.startDate()),
-                command.trainingDays(), command.note().orElse(null), List.of());
+                command.trainingDays(), command.note().orElse(null), command.loads());
         this.assignments = new ArrayList<>(assignments);
         this.assignments.add(assignment);
         return assignment;
@@ -52,7 +52,7 @@ public class ClientPlan {
     // routine, which other clients may follow too.
     public Assignment personalizeCurrentAssignment(PersonalizeAssignmentCommand command, RoutineVersion version) {
         var current = currentAssignment().orElseThrow(AssignmentNotFoundException::new);
-        current.personalize(command.note().orElse(null), command.adjustments(), version);
+        current.personalize(command.note().orElse(null), command.loads(), version);
         return current;
     }
 

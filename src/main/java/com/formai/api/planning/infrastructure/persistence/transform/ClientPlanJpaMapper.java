@@ -5,7 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.formai.api.planning.domain.model.valueobjects.AssignmentNote;
 import com.formai.api.planning.domain.model.valueobjects.ExerciseId;
-import com.formai.api.planning.domain.model.valueobjects.PrescriptionAdjustment;
+import com.formai.api.planning.domain.model.valueobjects.AssignedLoad;
 import com.formai.api.planning.domain.model.aggregates.ClientPlan;
 import com.formai.api.planning.domain.model.entities.Assignment;
 import com.formai.api.planning.domain.model.valueobjects.AssignmentPeriod;
@@ -27,9 +27,9 @@ import java.util.UUID;
 public interface ClientPlanJpaMapper {
 
     ObjectMapper JSON = new ObjectMapper();
-    TypeReference<List<AdjustmentJson>> ADJUSTMENTS = new TypeReference<>() { };
+    TypeReference<List<AssignedLoadJson>> LOADS = new TypeReference<>() { };
 
-    record AdjustmentJson(int sessionOrder, UUID exerciseId, BigDecimal targetLoadKg, Integer restSeconds) { }
+    record AssignedLoadJson(int sessionOrder, UUID exerciseId, BigDecimal targetLoadKg) { }
 
     ClientPlanJpaEntity toEntity(ClientPlan clientPlan);
 
@@ -37,37 +37,36 @@ public interface ClientPlanJpaMapper {
 
     @Mapping(target = "startDate", source = "period.startDate")
     @Mapping(target = "endDate", source = "period.endDate")
-    @Mapping(target = "adjustmentsJson", source = "adjustments")
+    @Mapping(target = "loadsJson", source = "loads")
     AssignmentEmbeddable toEmbeddable(Assignment assignment);
 
     @Mapping(target = "period", source = ".", qualifiedByName = "toPeriod")
-    @Mapping(target = "adjustments", source = "adjustmentsJson")
+    @Mapping(target = "loads", source = "loadsJson")
     Assignment toAssignment(AssignmentEmbeddable embeddable);
 
-    default String writeAdjustments(List<PrescriptionAdjustment> adjustments) {
-        var json = (adjustments == null ? List.<PrescriptionAdjustment>of() : adjustments).stream()
-                .map(adjustment -> new AdjustmentJson(adjustment.sessionOrder(), adjustment.exerciseId().value(),
-                        adjustment.targetLoadKg(), adjustment.restSeconds()))
+    default String writeLoads(List<AssignedLoad> loads) {
+        var json = (loads == null ? List.<AssignedLoad>of() : loads).stream()
+                .map(load -> new AssignedLoadJson(load.sessionOrder(), load.exerciseId().value(),
+                        load.targetLoadKg()))
                 .toList();
         try {
             return JSON.writeValueAsString(json);
         } catch (JsonProcessingException e) {
-            throw new RoutineSessionsStorageException("Could not serialize the assignment adjustments", e);
+            throw new RoutineSessionsStorageException("Could not serialize the assignment loads", e);
         }
     }
 
-    default List<PrescriptionAdjustment> readAdjustments(String adjustmentsJson) {
-        if (adjustmentsJson == null || adjustmentsJson.isBlank()) {
+    default List<AssignedLoad> readLoads(String loadsJson) {
+        if (loadsJson == null || loadsJson.isBlank()) {
             return List.of();
         }
         try {
-            return JSON.readValue(adjustmentsJson, ADJUSTMENTS).stream()
-                    .map(adjustment -> new PrescriptionAdjustment(adjustment.sessionOrder(),
-                            new ExerciseId(adjustment.exerciseId()), adjustment.targetLoadKg(),
-                            adjustment.restSeconds()))
+            return JSON.readValue(loadsJson, LOADS).stream()
+                    .map(load -> new AssignedLoad(load.sessionOrder(),
+                            new ExerciseId(load.exerciseId()), load.targetLoadKg()))
                     .toList();
         } catch (JsonProcessingException e) {
-            throw new RoutineSessionsStorageException("Could not read the stored assignment adjustments", e);
+            throw new RoutineSessionsStorageException("Could not read the stored assignment loads", e);
         }
     }
 

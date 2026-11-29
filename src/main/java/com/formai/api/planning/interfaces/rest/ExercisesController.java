@@ -29,6 +29,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -82,13 +83,13 @@ public class ExercisesController {
 
     @Operation(summary = "List my exercises",
             description = "The global catalog plus the trainer's own exercises, sorted by name, optionally searched "
-                    + "by name and filtered by muscle group, origin (GLOBAL or OWN) and status.")
+                    + "by name and filtered by muscle group, origin (GLOBAL or OWN) and status. Administrators must request origin=GLOBAL.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "A page of exercises",
                     content = @Content(schema = @Schema(implementation = ExercisePageResource.class))),
             @ApiResponse(responseCode = "400", description = "Unknown origin or status, or an invalid page or size",
                     content = @Content),
-            @ApiResponse(responseCode = "403", description = "Missing or invalid JWT cookie, or not a trainer", content = @Content)
+            @ApiResponse(responseCode = "403", description = "Missing or invalid JWT cookie, or role/origin is not allowed", content = @Content)
     })
     @GetMapping
     public ResponseEntity<ExercisePageResource> getAll(@RequestParam(required = false) String search,
@@ -98,6 +99,9 @@ public class ExercisesController {
                                                        @RequestParam(defaultValue = "0") @Min(0) int page,
                                                        @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
                                                        Authentication authentication) {
+        if (isAdministrator(authentication) && !"GLOBAL".equalsIgnoreCase(origin)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrators may list only global exercises");
+        }
         var query = assembler.toQuery(authentication.getName(), search, muscleGroup, origin, status, page, size);
         return ResponseEntity.ok(assembler.toResource(exerciseQueryService.handle(query)));
     }
@@ -157,15 +161,15 @@ public class ExercisesController {
                 new RestoreExerciseCommand(new ExerciseId(id), authentication.getName())), authentication);
     }
 
-    @Operation(summary = "Link an exercise to a machine",
+    @Operation(summary = "Link an exercise to a published machine",
             description = "Links an exercise of my catalog to a published machine, so its usage guide goes with the "
-                    + "exercise in my clients' routines. No machine is published until the machine catalog exists.")
+                    + "exercise in my clients' routines. TRAINER can link only own exercises; ADMINISTRATOR can link only global exercises.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Exercise linked to the machine",
                     content = @Content(schema = @Schema(implementation = ExerciseResource.class))),
             @ApiResponse(responseCode = "400", description = "Missing machine id", content = @Content),
-            @ApiResponse(responseCode = "403", description = "Missing or invalid JWT cookie, or not a trainer", content = @Content),
-            @ApiResponse(responseCode = "404", description = "No such exercise in the catalog", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Missing or invalid JWT cookie, or neither TRAINER nor ADMINISTRATOR", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Exercise is outside the caller scope (own for TRAINER, global for ADMINISTRATOR)", content = @Content),
             @ApiResponse(responseCode = "422", description = "The machine is not published",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
@@ -173,9 +177,14 @@ public class ExercisesController {
     public ResponseEntity<ExerciseResource> linkMachine(@PathVariable UUID id,
                                                         @Valid @RequestBody UpdateMachineLinkResource resource,
                                                         Authentication authentication) {
-        var exercise = exerciseCommandService.handle(assembler.toCommand(id, authentication.getName(), resource))
+        var exercise = exerciseCommandService.handle(assembler.toCommand(id, isAdministrator(authentication) ? null : authentication.getName(), resource))
                 .orElseThrow(() -> new IllegalStateException("An exercise command should never return empty"));
         return ResponseEntity.ok(assembler.toResource(summaryOf(exercise.getId().value(), authentication.getName())));
+    }
+
+    private boolean isAdministrator(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMINISTRATOR"));
     }
 
     private ResponseEntity<ExerciseResource> created(Optional<Exercise> exercise, Authentication authentication) {

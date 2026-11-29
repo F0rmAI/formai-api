@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ExerciseQueryService {
+    List<com.formai.api.planning.domain.model.valueobjects.ExerciseMachineLink> handle(
+            com.formai.api.planning.domain.model.queries.GetExerciseMachineLinksQuery query);
 
     ExerciseSummaryPage handle(GetExercisesQuery query);
 

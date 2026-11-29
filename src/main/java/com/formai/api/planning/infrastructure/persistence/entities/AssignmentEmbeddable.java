@@ -25,9 +25,9 @@ public class AssignmentEmbeddable {
     @Column(name = "note", length = 500)
     private String note;
 
-    // JSON array of {sessionOrder, exerciseId, targetLoadKg, restSeconds}; '[]' without adjustments.
-    @Column(name = "adjustments_json", nullable = false, columnDefinition = "text")
-    private String adjustmentsJson;
+    // JSON array of {sessionOrder, exerciseId, targetLoadKg}; '[]' without loads.
+    @Column(name = "loads_json", nullable = false, columnDefinition = "text")
+    private String loadsJson;
 
     // public: required by MapStruct, which generates its mapper impl in a different package.
     public AssignmentEmbeddable() {
@@ -73,11 +73,11 @@ public class AssignmentEmbeddable {
         this.note = note;
     }
 
-    public String getAdjustmentsJson() {
-        return adjustmentsJson;
+    public String getLoadsJson() {
+        return loadsJson;
     }
 
-    public void setAdjustmentsJson(String adjustmentsJson) {
-        this.adjustmentsJson = adjustmentsJson;
+    public void setLoadsJson(String loadsJson) {
+        this.loadsJson = loadsJson;
     }
 }

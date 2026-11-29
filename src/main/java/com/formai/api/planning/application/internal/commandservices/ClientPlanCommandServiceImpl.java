@@ -49,6 +49,7 @@ public class ClientPlanCommandServiceImpl implements ClientPlanCommandService {
         var routine = routineRepository.findByIdAndHolderId(command.routineId(), command.holderId())
                 .orElseThrow(RoutineNotFoundException::new);
         routine.ensureFits(command.trainingDays());
+        Assignment.validateLoads(command.loads(), routine.currentVersion());
         var isActive = externalClientsService.isActiveClientOfTrainer(command.clientId(), command.holderId())
                 .orElseThrow(AssigneeNotFoundException::new);
         if (!isActive) {

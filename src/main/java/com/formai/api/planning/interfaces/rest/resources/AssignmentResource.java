@@ -12,4 +12,4 @@ public record AssignmentResource(UUID clientId,
                                  List<String> trainingDays,
                                  boolean current,
                                  String note,
-                                 List<PrescriptionAdjustmentResource> adjustments) { }
+                                 List<AssignedLoadResource> loads) { }

@@ -80,7 +80,15 @@ public class ExerciseCommandServiceImpl implements ExerciseCommandService {
         return Optional.of(exerciseRepository.save(exercise));
     }
 
-    // Only the trainer's own exercises change: a global one is read-only and answers as not found.
+    @Override
+    @Transactional
+    public void handle(com.formai.api.planning.domain.model.commands.UnlinkRetiredMachineCommand command) {
+        exerciseRepository.findAllByMachineId(command.machineId()).forEach(exercise -> {
+            exercise.unlinkMachine(); exerciseRepository.save(exercise);
+        });
+    }
+
+    // A trainer uses their holder id; only the administrator linking endpoint passes null for global scope.
     private Exercise findOwnExercise(ExerciseId exerciseId, String holderId) {
         return exerciseRepository.findByIdAndHolderId(exerciseId, holderId)
                 .orElseThrow(ExerciseNotFoundException::new);

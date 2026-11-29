@@ -15,6 +15,8 @@ import java.util.UUID;
 // A null holderId marks an exercise of the global catalog, available to every trainer.
 public interface ExerciseJpaRepository extends JpaRepository<ExerciseJpaEntity, UUID> {
 
+    List<ExerciseJpaEntity> findAllByMachineId(UUID machineId);
+
     List<String> ALL_STATUSES = List.of("ACTIVE", "ARCHIVED");
 
     Optional<ExerciseJpaEntity> findByIdAndHolderId(UUID id, String holderId);

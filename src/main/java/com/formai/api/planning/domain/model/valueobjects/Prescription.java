@@ -2,16 +2,14 @@ package com.formai.api.planning.domain.model.valueobjects;
 
 import com.formai.api.planning.domain.exceptions.InvalidRoutineException;
 
-import java.math.BigDecimal;
-
-public record Prescription(int sets, int reps, BigDecimal targetLoadKg, int restSeconds) {
+public record Prescription(int sets, int reps, int restSeconds) {
 
     public Prescription {
         if (sets <= 0 || reps <= 0) {
             throw new InvalidRoutineException("Sets and repetitions must be greater than zero");
         }
-        if (targetLoadKg == null || targetLoadKg.signum() < 0 || restSeconds < 0) {
-            throw new InvalidRoutineException("Target load and rest must be zero or more");
+        if (restSeconds < 0) {
+            throw new InvalidRoutineException("Rest must be zero or more");
         }
     }
 }
