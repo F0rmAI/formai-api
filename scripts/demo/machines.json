@@ -1,0 +1,82 @@
+[
+  {
+    "slug": "press_pecho",
+    "globalExerciseId": "a1b2c3d4-0000-4000-8000-000000000101",
+    "name": "Press de pecho en máquina",
+    "muscleGroup": "Pecho",
+    "keySteps": [
+      { "text": "Ajusta el asiento para que las empuñaduras queden a la altura media del pecho.", "requiresSupervision": false },
+      { "text": "Apoya la espalda en el respaldo, pies firmes y hombros abajo y atrás.", "requiresSupervision": false },
+      { "text": "Empuja al frente mientras exhalas, sin bloquear los codos.", "requiresSupervision": false },
+      { "text": "Regresa de forma controlada hasta sentir el estiramiento del pecho.", "requiresSupervision": false }
+    ],
+    "commonMistakes": [
+      "Despegar la espalda del respaldo para mover más peso.",
+      "Subir los hombros hacia las orejas durante el empuje."
+    ]
+  },
+  {
+    "slug": "jalon_polea_alta",
+    "globalExerciseId": "a1b2c3d4-0000-4000-8000-000000000104",
+    "name": "Jalón en polea alta",
+    "muscleGroup": "Espalda",
+    "keySteps": [
+      { "text": "Ajusta el rodillo para fijar los muslos y siéntate con el torso erguido.", "requiresSupervision": false },
+      { "text": "Toma la barra con un agarre algo más ancho que los hombros.", "requiresSupervision": false },
+      { "text": "Lleva la barra a la parte alta del pecho bajando los codos.", "requiresSupervision": false },
+      { "text": "Sube controlado hasta estirar los brazos sin soltar la tensión.", "requiresSupervision": false }
+    ],
+    "commonMistakes": [
+      "Llevar la barra detrás de la nuca.",
+      "Balancear el torso hacia atrás para tirar del peso."
+    ]
+  },
+  {
+    "slug": "prensa_pierna_45",
+    "globalExerciseId": "a1b2c3d4-0000-4000-8000-000000000107",
+    "name": "Prensa de pierna 45°",
+    "muscleGroup": "Piernas",
+    "keySteps": [
+      { "text": "Apoya la espalda y los glúteos por completo en el respaldo.", "requiresSupervision": false },
+      { "text": "Coloca los pies al ancho de la cadera en el centro de la plataforma.", "requiresSupervision": false },
+      { "text": "Libera los seguros y baja hasta que las rodillas formen unos 90°.", "requiresSupervision": true },
+      { "text": "Empuja con los talones sin bloquear las rodillas y vuelve a poner los seguros al terminar.", "requiresSupervision": true }
+    ],
+    "commonMistakes": [
+      "Despegar la cadera del asiento al bajar demasiado.",
+      "Juntar las rodillas hacia adentro al empujar."
+    ]
+  },
+  {
+    "slug": "extension_cuadriceps",
+    "globalExerciseId": "a1b2c3d4-0000-4000-8000-000000000108",
+    "name": "Extensión de cuádriceps",
+    "muscleGroup": "Piernas",
+    "keySteps": [
+      { "text": "Alinea la rodilla con el eje de giro de la máquina.", "requiresSupervision": false },
+      { "text": "Ajusta el rodillo justo encima de los tobillos.", "requiresSupervision": false },
+      { "text": "Extiende las piernas hasta casi estirarlas y aprieta el cuádriceps.", "requiresSupervision": false },
+      { "text": "Baja lento, sin dejar caer el peso.", "requiresSupervision": false }
+    ],
+    "commonMistakes": [
+      "Usar impulso o golpear el peso al bajar.",
+      "Levantar la cadera del asiento al subir."
+    ]
+  },
+  {
+    "slug": "pantorrilla_sentado",
+    "globalExerciseId": "a1b2c3d4-0000-4000-8000-000000000110",
+    "name": "Pantorrilla sentado",
+    "muscleGroup": "Piernas",
+    "keySteps": [
+      { "text": "Ajusta el apoyo sobre los muslos, cerca de las rodillas.", "requiresSupervision": false },
+      { "text": "Apoya la parte delantera del pie en el borde de la plataforma.", "requiresSupervision": false },
+      { "text": "Sube los talones al máximo y sostén un segundo arriba.", "requiresSupervision": false },
+      { "text": "Baja lento hasta estirar la pantorrilla.", "requiresSupervision": false }
+    ],
+    "commonMistakes": [
+      "Rebotar en la parte baja del movimiento.",
+      "Hacer recorridos cortos sin estirar ni contraer."
+    ]
+  }
+]

@@ -10,3 +10,11 @@ target/
 .settings/
 
 .DS_Store
+
+# Private datasets, model artifacts and local media
+data/
+models/
+var/
+ml/.venv/
+__pycache__/
+*.pyc

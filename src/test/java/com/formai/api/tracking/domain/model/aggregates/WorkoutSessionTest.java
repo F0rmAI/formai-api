@@ -249,4 +249,20 @@ class WorkoutSessionTest {
         assertThat(session.closeOverdue(Instant.now())).isEqualTo(ComplianceStatus.SKIPPED);
         assertThat(session.getFinishedAt()).isNull();
     }
+
+    @Test
+    void shouldClearAnUntouchedTargetLoadAndAllowRecordingAnyLoad() {
+        var routine = com.formai.api.tracking.TrackingTestData.activeRoutine();
+        var session = pendingSession(TODAY);
+        var free = new ExerciseToPerform(SQUAT.exerciseId(), SQUAT.exerciseName(), SQUAT.sets(), SQUAT.reps(),
+                null, SQUAT.restSeconds());
+        var day = new com.formai.api.tracking.domain.model.valueobjects.RoutineDay(1, "Day A", java.util.List.of(free));
+        assertThat(session.refreshPrescription(routine, day)).isTrue();
+        assertThat(session.getExercises().getFirst().getToPerform().targetLoadKg()).isNull();
+        session.recordSet(recordSet(session, free, 1, "17.5", 10));
+        assertThat(session.refreshPrescription(routine, com.formai.api.tracking.TrackingTestData.LEGS_DAY)).isFalse();
+        assertThat(session.getExercises().getFirst().getToPerform().targetLoadKg()).isNull();
+        assertThat(session.getExercises().getFirst().getSets().getFirst().getLoad().kilograms()).isEqualByComparingTo("17.5");
+    }
+
 }

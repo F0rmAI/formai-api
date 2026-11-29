@@ -1,14 +1,16 @@
 package com.formai.api.planning.application.internal.outboundservices.acl;
 
 import com.formai.api.planning.domain.model.valueobjects.MachineId;
+import com.formai.api.catalog.interfaces.acl.CatalogContextFacade;
 import org.springframework.stereotype.Service;
-
-// The catalog context (final increment, TB2) does not exist yet, so no machine is published
-// and every link is rejected. Once it exists, this ACL delegates to CatalogContextFacade.
-@Service
+@Service("planningExternalCatalogService")
+/**
+ * ExternalCatalogService for the planning context.
+ *
+ * @author Gonzalo Quedena
+ */
 public class ExternalCatalogService {
-
-    public boolean isMachinePublished(MachineId machineId) {
-        return false;
-    }
+    private final CatalogContextFacade facade;
+    public ExternalCatalogService(CatalogContextFacade facade) { this.facade = facade; }
+    public boolean isMachinePublished(MachineId machineId) { return facade.isMachinePublished(machineId.value()); }
 }

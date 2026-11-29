@@ -72,7 +72,7 @@ public class RoutinesController {
 
     @Operation(summary = "Create a routine",
             description = "Creates a DRAFT routine with its sessions and, for every exercise of the catalog, its " +
-                    "sets, reps, target load and rest. It becomes version 1.")
+                    "sets, reps and rest; loads belong to client assignments. It becomes version 1.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Routine created",
                     content = @Content(schema = @Schema(implementation = RoutineResource.class))),
@@ -81,7 +81,7 @@ public class RoutinesController {
             @ApiResponse(responseCode = "403", description = "Missing or invalid JWT cookie, or not a trainer", content = @Content),
             @ApiResponse(responseCode = "404", description = "An exercise is not in the catalog", content = @Content),
             @ApiResponse(responseCode = "422", description = "No sessions, a session without exercises, sets or " +
-                    "reps of zero or less, a negative load or rest, or an archived exercise", content = @Content)
+                    "reps of zero or less, negative rest, or an archived exercise", content = @Content)
     })
     @PostMapping
     public ResponseEntity<RoutineResource> create(@Valid @RequestBody CreateRoutineResource resource,
@@ -130,7 +130,7 @@ public class RoutinesController {
             @ApiResponse(responseCode = "404", description = "No such routine, or an exercise not in the catalog",
                     content = @Content),
             @ApiResponse(responseCode = "422", description = "No sessions, a session without exercises, sets or " +
-                    "reps of zero or less, a negative load or rest, or an archived exercise", content = @Content)
+                    "reps of zero or less, negative rest, or an archived exercise", content = @Content)
     })
     @PutMapping("/{id}")
     public ResponseEntity<RoutineResource> update(@PathVariable UUID id,
@@ -180,7 +180,7 @@ public class RoutinesController {
                     "each of them had until then. trainingDays are the days of the week they train (MONDAY … " +
                     "SUNDAY; every day when omitted): a session is scheduled only on those days. Clients are " +
                     "assigned one by one: if one fails, those before it stay assigned and the response explains " +
-                    "the failure.")
+                    "the failure. Optional loads are per client/session/exercise; omission means free load.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "One current assignment per client",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = AssignmentResource.class)))),
@@ -190,7 +190,7 @@ public class RoutinesController {
             @ApiResponse(responseCode = "404", description = "No such routine, or a client that is not yours",
                     content = @Content),
             @ApiResponse(responseCode = "422", description = "A client is not active, or the number of training " +
-                    "days differs from the number of sessions of the routine", content = @Content)
+                    "days differs from the number of sessions, or loads are negative, duplicated, outside the current version or for an unlisted client", content = @Content)
     })
     @PostMapping("/{id}/assignments")
     public ResponseEntity<List<AssignmentResource>> assign(@PathVariable UUID id,

@@ -16,7 +16,6 @@ import com.formai.api.planning.infrastructure.persistence.entities.RoutineVersio
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,7 +28,7 @@ public interface RoutineJpaMapper {
     record SessionJson(int order, String label, List<PrescribedExerciseJson> exercises) { }
 
     record PrescribedExerciseJson(UUID exerciseId, String exerciseName, int sets, int reps,
-                                  BigDecimal targetLoadKg, int restSeconds) { }
+                                  int restSeconds) { }
 
     RoutineJpaEntity toEntity(Routine routine);
 
@@ -50,7 +49,7 @@ public interface RoutineJpaMapper {
                             var prescription = exercise.getPrescription();
                             return new PrescribedExerciseJson(exercise.getExerciseId().value(),
                                     exercise.getExerciseName(), prescription.sets(), prescription.reps(),
-                                    prescription.targetLoadKg(), prescription.restSeconds());
+                                    prescription.restSeconds());
                         })
                         .toList()))
                 .toList();
@@ -67,7 +66,7 @@ public interface RoutineJpaMapper {
                     .map(session -> new RoutineSession(session.order(), session.label(), session.exercises().stream()
                             .map(exercise -> new PrescribedExercise(new ExerciseId(exercise.exerciseId()),
                                     exercise.exerciseName(), new Prescription(exercise.sets(), exercise.reps(),
-                                    exercise.targetLoadKg(), exercise.restSeconds())))
+                                    exercise.restSeconds())))
                             .toList()))
                     .toList();
         } catch (JsonProcessingException e) {

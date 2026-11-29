@@ -44,5 +44,5 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - name: Run test suite
-        run: mvn -B test
+      - name: Verify (tests, ArchUnit and JaCoCo coverage gate)
+        run: mvn -B verify

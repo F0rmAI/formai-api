@@ -11,6 +11,8 @@ import java.util.Optional;
 
 public interface ExerciseCommandService {
 
+    void handle(com.formai.api.planning.domain.model.commands.UnlinkRetiredMachineCommand command);
+
     Optional<Exercise> handle(CreateExerciseCommand command);
 
     Optional<Exercise> handle(ArchiveExerciseCommand command);
