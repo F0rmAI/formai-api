@@ -82,4 +82,16 @@ class ArchitectureTest {
                 .allowEmptyShould(true)
                 .check(importedClasses);
     }
+
+    @Test
+    void assignedLoadsStayInsidePlanningAndNeverLeakIntoTracking() {
+        noClasses().that().resideInAPackage("com.formai.api.tracking..")
+                .should().dependOnClassesThat().resideInAnyPackage("com.formai.api.planning.domain.model.valueobjects..",
+                        "com.formai.api.planning.infrastructure..")
+                .check(importedClasses);
+        classes().that().haveSimpleName("AssignedLoad")
+                .should().resideInAPackage("com.formai.api.planning.domain.model.valueobjects")
+                .check(importedClasses);
+    }
+
 }

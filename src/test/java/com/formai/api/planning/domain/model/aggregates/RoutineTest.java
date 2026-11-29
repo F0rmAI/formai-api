@@ -14,7 +14,6 @@ import com.formai.api.planning.domain.model.valueobjects.RoutineStatus;
 import com.formai.api.planning.domain.model.valueobjects.TrainingDays;
 import org.junit.jupiter.api.Test;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,7 +29,7 @@ class RoutineTest {
 
     private static List<RoutineSession> heavierSquat() {
         return List.of(new RoutineSession(1, "Day A · Legs",
-                List.of(new PrescribedExercise(SQUAT_ID, "Squat", prescription(4, 8, "70")))));
+                List.of(new PrescribedExercise(SQUAT_ID, "Squat", prescription(4, 8)))));
     }
 
     @Test
@@ -73,12 +72,10 @@ class RoutineTest {
     }
 
     @Test
-    void shouldRejectSetsOrRepsOfZeroOrLessAndNegativeLoadOrRest() {
-        assertThatThrownBy(() -> new Prescription(0, 10, BigDecimal.TEN, 60)).isInstanceOf(InvalidRoutineException.class);
-        assertThatThrownBy(() -> new Prescription(3, -1, BigDecimal.TEN, 60)).isInstanceOf(InvalidRoutineException.class);
-        assertThatThrownBy(() -> new Prescription(3, 10, new BigDecimal("-1"), 60))
-                .isInstanceOf(InvalidRoutineException.class);
-        assertThatThrownBy(() -> new Prescription(3, 10, BigDecimal.TEN, -5)).isInstanceOf(InvalidRoutineException.class);
+    void shouldRejectSetsOrRepsOfZeroOrLessAndNegativeRest() {
+        assertThatThrownBy(() -> new Prescription(0, 10, 60)).isInstanceOf(InvalidRoutineException.class);
+        assertThatThrownBy(() -> new Prescription(3, -1, 60)).isInstanceOf(InvalidRoutineException.class);
+        assertThatThrownBy(() -> new Prescription(3, 10, -5)).isInstanceOf(InvalidRoutineException.class);
     }
 
     @Test

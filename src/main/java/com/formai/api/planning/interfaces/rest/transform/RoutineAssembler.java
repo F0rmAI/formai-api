@@ -49,7 +49,6 @@ public interface RoutineAssembler {
 
     @Mapping(target = "sets", source = "prescription.sets")
     @Mapping(target = "reps", source = "prescription.reps")
-    @Mapping(target = "targetLoadKg", source = "prescription.targetLoadKg")
     @Mapping(target = "restSeconds", source = "prescription.restSeconds")
     PrescribedExerciseResource toResource(PrescribedExercise exercise);
 
@@ -86,8 +85,7 @@ public interface RoutineAssembler {
                     var session = sessions.get(index);
                     return new RoutineSession(index + 1, session.label(), session.exercises().stream()
                             .map(exercise -> new PrescribedExercise(new ExerciseId(exercise.exerciseId()), null,
-                                    new Prescription(exercise.sets(), exercise.reps(), exercise.targetLoadKg(),
-                                            exercise.restSeconds())))
+                                    new Prescription(exercise.sets(), exercise.reps(), exercise.restSeconds())))
                             .toList());
                 })
                 .toList();

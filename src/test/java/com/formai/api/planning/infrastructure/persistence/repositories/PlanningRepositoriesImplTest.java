@@ -3,7 +3,9 @@ package com.formai.api.planning.infrastructure.persistence.repositories;
 import com.formai.api.planning.domain.model.aggregates.ClientPlan;
 import com.formai.api.planning.domain.model.aggregates.Exercise;
 import com.formai.api.planning.domain.model.aggregates.Routine;
+import com.formai.api.planning.domain.model.valueobjects.ExerciseOrigin;
 import com.formai.api.planning.domain.model.valueobjects.ExerciseStatus;
+import com.formai.api.planning.domain.model.valueobjects.MuscleGroup;
 import com.formai.api.planning.domain.model.valueobjects.Pagination;
 import com.formai.api.planning.infrastructure.persistence.entities.ClientPlanJpaEntity;
 import com.formai.api.planning.infrastructure.persistence.entities.ExerciseJpaEntity;
@@ -71,20 +73,21 @@ class PlanningRepositoriesImplTest {
     }
 
     @Test
-    void shouldSearchTheTrainersCatalogSortedByName() {
+    void shouldSearchTheGlobalAndOwnCatalogSortedByName() {
         var entity = new ExerciseJpaEntity();
         var exercise = new Exercise();
-        when(exerciseJpaRepository.findAllByHolderId(eq(TRAINER_HOLDER_ID), eq(Optional.of("squ")),
-                eq(Optional.of("ACTIVE")), any(Pageable.class)))
+        when(exerciseJpaRepository.findAllAvailableTo(eq(TRAINER_HOLDER_ID), eq(Optional.of("squ")),
+                eq(Optional.of("Piernas")), eq(Optional.of("GLOBAL")), eq(Optional.of("ACTIVE")), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(entity), PageRequest.of(0, 20), 1));
         when(exerciseMapper.toDomain(entity)).thenReturn(exercise);
 
-        var page = new ExerciseRepositoryImpl(exerciseJpaRepository, exerciseMapper).findAllByHolderId(
-                TRAINER_HOLDER_ID, Optional.of("squ"), Optional.of(ExerciseStatus.ACTIVE), new Pagination(0, 20));
+        var page = new ExerciseRepositoryImpl(exerciseJpaRepository, exerciseMapper).findAllAvailableTo(
+                TRAINER_HOLDER_ID, Optional.of("squ"), Optional.of(new MuscleGroup("Piernas")),
+                Optional.of(ExerciseOrigin.GLOBAL), Optional.of(ExerciseStatus.ACTIVE), new Pagination(0, 20));
 
         var pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(exerciseJpaRepository).findAllByHolderId(eq(TRAINER_HOLDER_ID), eq(Optional.of("squ")),
-                eq(Optional.of("ACTIVE")), pageable.capture());
+        verify(exerciseJpaRepository).findAllAvailableTo(eq(TRAINER_HOLDER_ID), eq(Optional.of("squ")),
+                eq(Optional.of("Piernas")), eq(Optional.of("GLOBAL")), eq(Optional.of("ACTIVE")), pageable.capture());
         assertThat(pageable.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "name"));
         assertThat(page.items()).containsExactly(exercise);
         assertThat(page.totalElements()).isEqualTo(1);
@@ -120,4 +123,29 @@ class PlanningRepositoriesImplTest {
         assertThat(new ClientPlanRepositoryImpl(clientPlanJpaRepository, clientPlanMapper).findByClientId(CLIENT_ID))
                 .containsSame(plan);
     }
+
+    @Test
+    void shouldDelegateGlobalScopeAsANullHolder() {
+        var entity = new ExerciseJpaEntity();
+        var global = new Exercise();
+        when(exerciseJpaRepository.findByIdAndHolderId(SQUAT_ID.value(), null)).thenReturn(Optional.of(entity));
+        when(exerciseMapper.toDomain(entity)).thenReturn(global);
+        assertThat(new ExerciseRepositoryImpl(exerciseJpaRepository, exerciseMapper).findByIdAndHolderId(SQUAT_ID, null))
+                .containsSame(global);
+    }
+
+    @Test
+    void shouldFindGlobalAndOwnLinksForRetirement() {
+        var global = new ExerciseJpaEntity();
+        var own = new ExerciseJpaEntity();
+        var machineId = new com.formai.api.planning.domain.model.valueobjects.MachineId(java.util.UUID.randomUUID());
+        var globalDomain = new Exercise();
+        var ownDomain = new Exercise();
+        when(exerciseJpaRepository.findAllByMachineId(machineId.value())).thenReturn(List.of(global, own));
+        when(exerciseMapper.toDomain(global)).thenReturn(globalDomain);
+        when(exerciseMapper.toDomain(own)).thenReturn(ownDomain);
+        assertThat(new ExerciseRepositoryImpl(exerciseJpaRepository, exerciseMapper).findAllByMachineId(machineId))
+                .containsExactly(globalDomain, ownDomain);
+    }
+
 }

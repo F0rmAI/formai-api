@@ -213,4 +213,73 @@ class RoutinesControllerTest {
         mockMvc.perform(get("/api/v1/routines/" + UUID.randomUUID()).with(TRAINER))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void shouldCreateATemplateWithoutALoadAndIgnoreLegacyLoadInput() throws Exception {
+        when(routineCommandService.handle(any(CreateRoutineCommand.class))).thenReturn(Optional.of(routine()));
+        for (var body : List.of(ROUTINE_BODY.replace("\"targetLoadKg\":60,", ""),
+                ROUTINE_BODY.replace("\"targetLoadKg\":60", "\"targetLoadKg\":-10"))) {
+            mockMvc.perform(post("/api/v1/routines").contentType(MediaType.APPLICATION_JSON).content(body).with(TRAINER))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.sessions[0].exercises[0].targetLoadKg").doesNotExist())
+                    .andExpect(jsonPath("$.sessions[0].exercises[0].restSeconds").value(90));
+        }
+    }
+
+    @Test
+    void shouldAssignDifferentLoadsAndLeaveMissingClientsFree() throws Exception {
+        var routine = routine();
+        var secondClient = UUID.randomUUID();
+        var freeClient = UUID.randomUUID();
+        when(routineQueryService.handle(any(GetRoutineByIdQuery.class))).thenReturn(Optional.of(routine));
+        when(clientPlanCommandService.handle(any(AssignRoutineCommand.class))).thenAnswer(call -> {
+            AssignRoutineCommand command = call.getArgument(0);
+            var plan = ClientPlan.startFor(command.clientId(), command.holderId());
+            plan.assign(command);
+            return Optional.of(plan);
+        });
+        var body = """
+                {"clientIds":["%s","%s","%s"],"startDate":"%s","trainingDays":["MONDAY","THURSDAY"],
+                 "loads":[{"clientId":"%s","loads":[{"sessionOrder":1,"exerciseId":"%s","targetLoadKg":40.5}]},
+                          {"clientId":"%s","loads":[{"sessionOrder":1,"exerciseId":"%s","targetLoadKg":0}]}]}
+                """.formatted(CLIENT_ID.value(), secondClient, freeClient, START_DATE, CLIENT_ID.value(),
+                        SQUAT_ID.value(), secondClient, SQUAT_ID.value());
+        mockMvc.perform(post("/api/v1/routines/{id}/assignments", routine.getId().value())
+                        .contentType(MediaType.APPLICATION_JSON).content(body).with(TRAINER))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].loads[0].targetLoadKg").value(40.5))
+                .andExpect(jsonPath("$[1].loads[0].targetLoadKg").value(0))
+                .andExpect(jsonPath("$[2].loads").isEmpty())
+                .andExpect(jsonPath("$[0].adjustments").doesNotExist())
+                .andExpect(jsonPath("$[0].loads[0].restSeconds").doesNotExist());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"-0.5", "null"})
+    void shouldRejectANegativeOrMissingAssignedLoad(String value) throws Exception {
+        var routine = routine();
+        when(routineQueryService.handle(any(GetRoutineByIdQuery.class))).thenReturn(Optional.of(routine));
+        var body = """
+                {"clientIds":["%s"],"startDate":"%s","loads":[{"clientId":"%s",
+                 "loads":[{"sessionOrder":1,"exerciseId":"%s","targetLoadKg":%s}]}]}
+                """.formatted(CLIENT_ID.value(), START_DATE, CLIENT_ID.value(), SQUAT_ID.value(), value);
+        mockMvc.perform(post("/api/v1/routines/{id}/assignments", routine.getId().value())
+                        .contentType(MediaType.APPLICATION_JSON).content(body).with(TRAINER))
+                .andExpect(status().isUnprocessableEntity());
+        verifyNoInteractions(clientPlanCommandService);
+    }
+
+    @Test
+    void shouldRejectLoadsForAnUnlistedClientBeforeAssigningAnyone() throws Exception {
+        var routine = routine();
+        when(routineQueryService.handle(any(GetRoutineByIdQuery.class))).thenReturn(Optional.of(routine));
+        var body = """
+                {"clientIds":["%s"],"startDate":"%s","loads":[{"clientId":"%s","loads":[]}]}
+                """.formatted(CLIENT_ID.value(), START_DATE, UUID.randomUUID());
+        mockMvc.perform(post("/api/v1/routines/{id}/assignments", routine.getId().value())
+                        .contentType(MediaType.APPLICATION_JSON).content(body).with(TRAINER))
+                .andExpect(status().isUnprocessableEntity());
+        verifyNoInteractions(clientPlanCommandService);
+    }
+
 }

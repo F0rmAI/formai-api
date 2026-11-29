@@ -1,58 +1,40 @@
 # MEMORY.md - FormAI API
 
-Inter-session project memory. This file contains about 50 lines: summarize or remove content that no longer adds value.
+Inter-session memory. Keep about 50 lines; never store credentials.
 
-## Current status (2026-10-04)
-- The TP (MVP, Sprints 1–2) backend is released (0.1.2, deployed on Railway from `main`): US-001…US-017 and
-  US-033…US-036 are delivered. Suite: 481 tests. Spec is at version 0.4.0.
-- `feature/client-timezone-and-day-validation` (not released): per-client time zone (tracking V3), job every
-  15 min, assignment needs one training day per session (422), latest result per routine day in `active-routines/me`.
-- Ahead of TB2 (not required for the TP): US-018 progress charts; US-030 machine link (answers 422 until the
-  machine catalog exists).
-- Class diagrams come from one model, `Diagramas/Clases/_modelo/formai-api.yaml` (outside the repo, package
-  `com.formai.api`); never edit the `.puml`. `FORMAI_API_REPO=<this repo> ./build.sh` rebuilds TP and TF and
-  compares them with the code.
+## Current status (2026-11-28)
+- Branch `feature/machine-catalog-and-recognition`; local, uncommitted work. No commit, push, deployment or changes to other repositories.
+- Catalog and recognition follow four layers, CQRS-lite, double repositories/MapStruct, ACL facades, Flyway and role restrictions. Planning links only published machines.
+- Increment: private LLM guide drafts (Anthropic through Spring RestClient), GuideView, trainer usage and admin accuracy reports, instability flags, configurable activation gates, current machine links in routine and workout responses.
+- Scope reduction: template Prescription has sets/reps/rest only; AssignedLoad carries nonnegative kg; a null target load means free load. Rest is never overridden.
+- `mvn -q verify`: 783 tests, 0 failures/errors/skips (planning 174, tracking 162, ArchUnit 6). JaCoCo gate: 93.4 % on domain and application, 85.1 % overall. CI runs `mvn -B verify`.
+- Demo (`scripts/demo/`: demo-setup.sh, recognize.sh, make_animations.py, machines.json): model v4 (5 classes) Top-1 86.39 % / Top-3 97.47 % passes the default gates 85/95 with no override. Simulation: top-1 15/15 correct; 9/15 RECOGNIZED at 0.70, 6/15 UNCERTAIN with the correct first candidate.
+- Web and mobile E2E checked locally on 2026-11-28 (API + web + Expo Go simulator).
+- Local database recreated on 2026-11-28: V6 had been applied before its content changed (checksum mismatch).
 
-## Decisions (and why)
-- The trainer registers a client with the name only; the client chooses the email on activation. The pending
-  account only carries the activation code (iam V6, clients V2).
-- Changing trainer keeps the account: from the second redemption on, the code of another trainer redeemed
-  with the client's email and current password moves the client record, and so all its history, to that
-  trainer. The password is the proof of ownership; without it the answer is the usual 409.
-- Training days per assignment (planning V3, tracking V2): a session exists only on those days, so rest days
-  no longer count as skipped and adherence means what the trainer expects.
-- A day is the client's own date (device IANA zone, stored on `ActiveRoutine`), not the server's: on a UTC
-  server the 00:05 job scheduled Peru's next day at 19:05 local time, so today showed as a rest day.
-- COMPLETED needs every prescribed set; the daily closing ends sessions with records as PARTIAL or COMPLETED,
-  so every past session has a final status.
-- Swagger tags by purpose in `shared/interfaces/rest/ApiTags`; `AGENTS.md` is the single instruction file.
-- Sessions: 30-min JWT + 7-day rotating refresh cookie; bcrypt cost 12; consent stored with its text version.
-- Email through Brevo's HTTP API (`BREVO_API_KEY`, `xkeysib-…`), not SMTP: Railway blocks outbound SMTP below
-  the Pro plan (the send timed out and never reached Brevo). Retried up to 5 times; body redacted once closed.
+## Decisions
+- Registration starts IN_REVIEW. Publishing needs 1–4 steps, 1–2 mistakes, at least 8 JPEG photos and an animation of up to 30 s. Editing published content requires a new review; retirement keeps history and its date.
+- GuideDraft is separate from UsageGuide, visible only to ADMINISTRATOR, cleared on publication. Generated text never replaces reviewed content automatically.
+- Anthropic: ANTHROPIC_API_KEY and ANTHROPIC_MODEL (default claude-haiku-5-5). Blank key, provider error or invalid output gives a generic 503; tests intercept HTTP and never send real requests.
+- GuideView records only opens of published guides, by authenticated client. Catalog count requests carry client IDs: empty clients give no rows.
+- Reports take ISO dates, inclusive in UTC. Accuracy = confirmed hits / attributed attempts x 100 (two decimals). Usage attributes to the selected machine, falling back to the top prediction. Trainer reports never expose precision.
+- Activation defaults 85 / 95 %, set by FORMAI_RECOGNITION_MIN_TOP1 / _TOP3. Any demo override must disclose the real metrics.
+- Active model UUID 00000000-0000-0000-0000-000000000001. ONNX input: float32 RGB [1,3,224,224], 0–255; normalization and softmax are in the graph.
+- Planning V6 seeds 7 fixed-UUID global exercises. Tracking resolves exercise-machine links in one batch after the response ownership checks.
+- No photo is written without reuseAuthorized. Machine media is public; recognition photos and models are private.
+- Refresh cookies rotate; reuse of a revoked token revokes every session. Account activation chooses email, password and consent version; redeeming another trainer's code moves the existing account and its history.
 
-## Lessons learned and mistakes to avoid
-- Controller tests: use `.with(user(<real id>).roles(...))`, not `@WithMockUser` (holderId = `getName()`).
-- An exception in an `ApplicationReadyEvent` listener aborts startup: catch it.
-- A `try/catch` inside a `@Transactional` listener does not stop the failure: catch outside the transaction.
-- Two eager `List` collections on one entity need `@OrderColumn`; same class name in two modules needs an
-  explicit bean name.
-- Unit tests did not catch two date bugs that a real run did: an assignment closed "today" still applies
-  today, and the first assignment in effect is not the latest. Run the flow against the API after such changes.
-- Stop the running API before `mvn test`: both write `target/` and the suite fails to discover tests.
-- Local runs need Docker Desktop up. To test without sending emails: `NOTIFICATIONS_DISPATCHER_DELAY=PT2H`.
+## Pitfalls
+- Never edit a migration that has been applied or deployed; add a new version. Editing one changes its checksum and forces a local database rebuild.
+- Stop any running API before Maven: both write target/.
+- Local native apps need JWT_COOKIE_SECURE=false. Blank the Brevo settings during manual tests to prevent real email.
+- Controller tests use user(realId).roles(...) with the real SecurityConfig. External provider tests use MockRestServiceServer.
+- AFTER_COMMIT needs a transactional publisher; iam listeners need fallbackExecution. Startup model-load errors must be caught.
+- Eager lists need @OrderColumn; duplicate class names across modules need prefixed bean names.
+- Demo credentials are printed by demo-setup.sh; never copy them into docs or memory.
+- Source diagrams are read-only (OneDrive Diagramas/Clases/_modelo/formai-api.yaml). Never edit the source YAML or generated diagrams during implementation.
 
-## Known limits (accepted)
-- After a transfer, the previous trainer's routines appear without a name in the assignment history.
-- A routine assigned the same day as a transfer stays visible until the new trainer assigns one.
-- Handlers without self-healing (see their comments): `UserRegistered`→Trainer, `ClientDeactivated`→close
-  assignment, tracking's `RoutineAssigned` sync, and `ClientAccountTransferred` (the trainer invites again).
-
-## Next steps (to operate the MVP)
-- Front ends: the web must send `trainingDays` when assigning and stop asking for the client's email; it
-  needs a `/password-reset` page. The app must send email and `consentVersion` on activation.
-- Set `BREVO_API_KEY`, `SMTP_FROM_EMAIL` and `SMTP_FROM_NAME` in every `.env` (SMTP_HOST/PORT/USER/PASSWORD are gone).
-- Deployment: Dockerfile + `backend` service in compose, Caddy with TLS and a subdomain, on the Linux VM.
-- Daily Postgres backup with 7-day retention and one tested restore; external monitor on `/actuator/health`.
-- Quality evidence: k6 (P95 < 300 ms), OWASP ZAP baseline, JaCoCo ≥ 70 % on domain/application.
-- Audit backlog: clients↔iam share one transaction; iam and tracking command services lack `@Transactional`;
-  ArchUnit layered rule; tests with a real JWT and a context-load test; Brevo call inside the DB transaction.
+## Remaining work
+- Latency and accuracy beyond the 5-machine demo are not evaluated.
+- Operational backup/restore, broader load and security checks, deployment and production signing remain separate.
+- Backlog: tracking's first RoutineAssigned sync lacks recovery; clients and iam share a transaction; old command boundaries, real-JWT context tests and Brevo transaction ownership need separate work.
