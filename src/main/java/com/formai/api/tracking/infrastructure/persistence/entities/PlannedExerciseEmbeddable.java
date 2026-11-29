@@ -21,7 +21,7 @@ public class PlannedExerciseEmbeddable {
     @Column(name = "reps", nullable = false)
     private int reps;
 
-    @Column(name = "target_load_kg", nullable = false, precision = 6, scale = 2)
+    @Column(name = "target_load_kg", precision = 6, scale = 2)
     private BigDecimal targetLoadKg;
 
     @Column(name = "rest_seconds", nullable = false)
