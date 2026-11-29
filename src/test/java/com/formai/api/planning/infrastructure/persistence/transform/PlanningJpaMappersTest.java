@@ -82,4 +82,30 @@ class PlanningJpaMappersTest {
         assertThat(restored.currentAssignment()).hasValueSatisfying(current ->
                 assertThat(current.getPeriod().startDate()).isEqualTo(START_DATE.plusDays(30)));
     }
+
+    @Test
+    void shouldStoreOnlyTemplateSetsRepsAndRest() {
+        var json = routineMapper.toEntity(routine()).getVersions().getFirst().getSessionsJson();
+        assertThat(json).doesNotContain("targetLoadKg").contains("restSeconds");
+    }
+
+    @Test
+    void shouldRoundTripAssignedLoadsWithoutRestOverrides() {
+        var routine = routine();
+        var plan = emptyPlan();
+        var load = new com.formai.api.planning.domain.model.valueobjects.AssignedLoad(1, SQUAT_ID,
+                new java.math.BigDecimal("40.5"));
+        plan.assign(new AssignRoutineCommand(routine.getId(), CLIENT_ID, TRAINER_HOLDER_ID, START_DATE,
+                TrainingDays.everyDay(), java.util.Optional.empty(), java.util.List.of(load)));
+        var entity = clientPlanMapper.toEntity(plan);
+        assertThat(entity.getAssignments().getFirst().getLoadsJson()).contains("targetLoadKg", "40.5")
+                .doesNotContain("restSeconds");
+        var restored = clientPlanMapper.toDomain(entity).currentAssignment().orElseThrow();
+        assertThat(restored.getLoads()).containsExactly(load);
+        plan.personalizeCurrentAssignment(new com.formai.api.planning.domain.model.commands.PersonalizeAssignmentCommand(
+                CLIENT_ID, TRAINER_HOLDER_ID, java.util.Optional.empty(), java.util.List.of()), routine.currentVersion());
+        assertThat(clientPlanMapper.toDomain(clientPlanMapper.toEntity(plan)).currentAssignment().orElseThrow().getLoads())
+                .isEmpty();
+    }
+
 }

@@ -40,7 +40,7 @@ import static org.mockito.Mockito.when;
 class ExerciseCommandServiceImplTest {
 
     private static final CreateExerciseCommand CREATE_SQUAT = new CreateExerciseCommand(TRAINER_HOLDER_ID,
-            new ExerciseName("Squat"), new MuscleGroup("Cuádriceps"), Optional.empty());
+            new ExerciseName("Squat"), new MuscleGroup("Piernas"), Optional.empty());
 
     @Mock
     ExerciseRepository exerciseRepository;
@@ -163,4 +163,64 @@ class ExerciseCommandServiceImplTest {
                 .isInstanceOf(ExerciseNotFoundException.class);
         verify(externalCatalogService, never()).isMachinePublished(any());
     }
+    @Test
+    void shouldUnlinkRetiredMachineWithoutDeletingExercises() {
+        var exercise = squat();
+        var machineId = new MachineId(UUID.randomUUID());
+        exercise.setMachineId(machineId);
+        when(exerciseRepository.findAllByMachineId(machineId)).thenReturn(java.util.List.of(exercise));
+        commandService.handle(new com.formai.api.planning.domain.model.commands.UnlinkRetiredMachineCommand(machineId));
+        assertThat(exercise.getMachineId()).isNull();
+        verify(exerciseRepository).save(exercise);
+        verify(exerciseRepository, never()).delete(any());
+    }
+
+    @Test
+    void shouldLinkAPublishedMachineToAGlobalExerciseInAdministratorScope() {
+        var exercise = squat();
+        exercise.setHolderId(null);
+        var machineId = new MachineId(UUID.randomUUID());
+        when(exerciseRepository.findByIdAndHolderId(SQUAT_ID, null)).thenReturn(Optional.of(exercise));
+        when(externalCatalogService.isMachinePublished(machineId)).thenReturn(true);
+        savesReturnTheExercise();
+        assertThat(commandService.handle(new LinkExerciseToMachineCommand(SQUAT_ID, null, machineId)))
+                .hasValueSatisfying(linked -> assertThat(linked.getMachineId()).isEqualTo(machineId));
+    }
+
+    @Test
+    void shouldRejectOwnOrForeignExercisesInAdministratorScope() {
+        when(exerciseRepository.findByIdAndHolderId(SQUAT_ID, null)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> commandService.handle(new LinkExerciseToMachineCommand(SQUAT_ID, null,
+                new MachineId(UUID.randomUUID())))).isInstanceOf(ExerciseNotFoundException.class);
+        verify(externalCatalogService, never()).isMachinePublished(any());
+        verify(exerciseRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectAnUnpublishedMachineInAdministratorScope() {
+        var global = squat();
+        global.setHolderId(null);
+        when(exerciseRepository.findByIdAndHolderId(SQUAT_ID, null)).thenReturn(Optional.of(global));
+        assertThatThrownBy(() -> commandService.handle(new LinkExerciseToMachineCommand(SQUAT_ID, null,
+                new MachineId(UUID.randomUUID())))).isInstanceOf(MachineNotPublishedException.class);
+        verify(exerciseRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldUnlinkGlobalAndOwnExercisesWhenAMachineRetires() {
+        var global = squat();
+        global.setHolderId(null);
+        var own = squat();
+        var machineId = new MachineId(UUID.randomUUID());
+        global.setMachineId(machineId);
+        own.setMachineId(machineId);
+        when(exerciseRepository.findAllByMachineId(machineId)).thenReturn(java.util.List.of(global, own));
+        commandService.handle(new com.formai.api.planning.domain.model.commands.UnlinkRetiredMachineCommand(machineId));
+        assertThat(global.getMachineId()).isNull();
+        assertThat(own.getMachineId()).isNull();
+        verify(exerciseRepository).save(global);
+        verify(exerciseRepository).save(own);
+        verify(exerciseRepository, never()).delete(any());
+    }
+
 }

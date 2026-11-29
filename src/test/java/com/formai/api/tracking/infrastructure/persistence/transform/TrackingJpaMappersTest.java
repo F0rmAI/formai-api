@@ -77,4 +77,24 @@ class TrackingJpaMappersTest {
         assertThat(restored.getExercises().get(1).getSets()).isEmpty();
         assertThat(restored.volume()).isEqualTo(session.volume());
     }
+
+    @Test
+    void shouldRoundTripFreeAndZeroLoadsThroughJsonAndEmbeddables() {
+        var routine = activeRoutine();
+        var free = new com.formai.api.tracking.domain.model.valueobjects.ExerciseToPerform(SQUAT.exerciseId(),
+                SQUAT.exerciseName(), SQUAT.sets(), SQUAT.reps(), null, SQUAT.restSeconds());
+        var zero = new com.formai.api.tracking.domain.model.valueobjects.ExerciseToPerform(BENCH_PRESS.exerciseId(),
+                BENCH_PRESS.exerciseName(), BENCH_PRESS.sets(), BENCH_PRESS.reps(), BigDecimal.ZERO, BENCH_PRESS.restSeconds());
+        var day = new com.formai.api.tracking.domain.model.valueobjects.RoutineDay(1, "Day A", java.util.List.of(free, zero));
+        routine.setDays(java.util.List.of(day));
+        var restored = activeRoutineMapper.toDomain(activeRoutineMapper.toEntity(routine));
+        assertThat(restored.getDays().getFirst().exercises()).containsExactly(free, zero);
+        var session = com.formai.api.tracking.domain.model.aggregates.WorkoutSession.schedule(
+                new com.formai.api.tracking.domain.model.commands.ScheduleWorkoutSessionCommand(CLIENT_ID, TODAY), routine, day);
+        var entity = workoutSessionMapper.toEntity(session);
+        assertThat(entity.getPlannedExercises().getFirst().getTargetLoadKg()).isNull();
+        var restoredSession = workoutSessionMapper.toDomain(entity);
+        assertThat(restoredSession.getExercises()).extracting(exercise -> exercise.getToPerform()).containsExactly(free, zero);
+    }
+
 }

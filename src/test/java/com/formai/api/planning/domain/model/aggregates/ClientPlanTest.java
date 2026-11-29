@@ -1,12 +1,12 @@
 package com.formai.api.planning.domain.model.aggregates;
 
 import com.formai.api.planning.domain.exceptions.AssignmentNotFoundException;
-import com.formai.api.planning.domain.exceptions.InvalidAdjustmentException;
+import com.formai.api.planning.domain.exceptions.InvalidAssignedLoadException;
 import com.formai.api.planning.domain.model.commands.AssignRoutineCommand;
 import com.formai.api.planning.domain.model.commands.PersonalizeAssignmentCommand;
 import com.formai.api.planning.domain.model.commands.TransferClientPlanCommand;
 import com.formai.api.planning.domain.model.valueobjects.AssignmentNote;
-import com.formai.api.planning.domain.model.valueobjects.PrescriptionAdjustment;
+import com.formai.api.planning.domain.model.valueobjects.AssignedLoad;
 import com.formai.api.planning.domain.model.valueobjects.RoutineId;
 import com.formai.api.planning.domain.model.valueobjects.TrainingDays;
 import org.junit.jupiter.api.Test;
@@ -123,7 +123,7 @@ class ClientPlanTest {
                 TrainingDays.everyDay(), Optional.of(new AssignmentNote("  Start light  "))));
 
         assertThat(assignment.getNote().value()).isEqualTo("Start light");
-        assertThat(assignment.getAdjustments()).isEmpty();
+        assertThat(assignment.getLoads()).isEmpty();
     }
 
     @Test
@@ -133,36 +133,36 @@ class ClientPlanTest {
         plan.assign(assign(routine.getId(), START_DATE));
 
         var assignment = plan.personalizeCurrentAssignment(personalize(Optional.of(new AssignmentNote("Rest more")),
-                List.of(new PrescriptionAdjustment(1, SQUAT_ID, new BigDecimal("40"), null))), routine.currentVersion());
+                List.of(new AssignedLoad(1, SQUAT_ID, new BigDecimal("40")))), routine.currentVersion());
 
         assertThat(assignment.getNote().value()).isEqualTo("Rest more");
-        assertThat(assignment.getAdjustments()).hasSize(1);
+        assertThat(assignment.getLoads()).hasSize(1);
         assertThat(routine.currentVersion().getSessions().getFirst().getExercises().getFirst().getPrescription()
-                .targetLoadKg()).isEqualByComparingTo("60");
+                .restSeconds()).isEqualTo(90);
     }
 
     @Test
-    void shouldRejectAnAdjustmentForAnExerciseTheSessionDoesNotPrescribe() {
+    void shouldRejectAnAssignedLoadForAnExerciseTheSessionDoesNotPrescribe() {
         var routine = routine();
         var plan = emptyPlan();
         plan.assign(assign(routine.getId(), START_DATE));
 
         // Deadlift is in session 2, not in session 1.
         assertThatThrownBy(() -> plan.personalizeCurrentAssignment(personalize(Optional.empty(),
-                List.of(new PrescriptionAdjustment(1, DEADLIFT_ID, BigDecimal.TEN, null))), routine.currentVersion()))
-                .isInstanceOf(InvalidAdjustmentException.class);
+                List.of(new AssignedLoad(1, DEADLIFT_ID, BigDecimal.TEN))), routine.currentVersion()))
+                .isInstanceOf(InvalidAssignedLoadException.class);
     }
 
     @Test
-    void shouldRejectTheSameExerciseOfASessionAdjustedTwice() {
+    void shouldRejectDuplicateAssignedLoadsForTheSameExerciseOfASession() {
         var routine = routine();
         var plan = emptyPlan();
         plan.assign(assign(routine.getId(), START_DATE));
-        var adjustment = new PrescriptionAdjustment(1, SQUAT_ID, BigDecimal.TEN, null);
+        var assignedLoad = new AssignedLoad(1, SQUAT_ID, BigDecimal.TEN);
 
         assertThatThrownBy(() -> plan.personalizeCurrentAssignment(personalize(Optional.empty(),
-                List.of(adjustment, adjustment)), routine.currentVersion()))
-                .isInstanceOf(InvalidAdjustmentException.class);
+                List.of(assignedLoad, assignedLoad)), routine.currentVersion()))
+                .isInstanceOf(InvalidAssignedLoadException.class);
     }
 
     @Test
@@ -173,7 +173,35 @@ class ClientPlanTest {
     }
 
     private static PersonalizeAssignmentCommand personalize(Optional<AssignmentNote> note,
-                                                            List<PrescriptionAdjustment> adjustments) {
-        return new PersonalizeAssignmentCommand(CLIENT_ID, TRAINER_HOLDER_ID, note, adjustments);
+                                                            List<AssignedLoad> loads) {
+        return new PersonalizeAssignmentCommand(CLIENT_ID, TRAINER_HOLDER_ID, note, loads);
     }
+
+    @Test
+    void shouldReplaceAndClearLoadsAndNote() {
+        var routine = routine();
+        var plan = emptyPlan();
+        plan.assign(assign(routine.getId(), START_DATE));
+        var first = new AssignedLoad(1, SQUAT_ID, new BigDecimal("40.5"));
+        var second = new AssignedLoad(2, DEADLIFT_ID, BigDecimal.ZERO);
+        plan.personalizeCurrentAssignment(personalize(Optional.of(new AssignmentNote("Start light")),
+                List.of(first)), routine.currentVersion());
+        plan.personalizeCurrentAssignment(personalize(Optional.empty(), List.of(second)), routine.currentVersion());
+        assertThat(plan.currentAssignment().orElseThrow().getLoads()).containsExactly(second);
+        assertThat(plan.currentAssignment().orElseThrow().getNote()).isNull();
+        plan.personalizeCurrentAssignment(personalize(Optional.empty(), List.of()), routine.currentVersion());
+        assertThat(plan.currentAssignment().orElseThrow().getLoads()).isEmpty();
+    }
+
+    @Test
+    void shouldRejectLoadsForAMissingSessionWithoutChangingTheAssignment() {
+        var routine = routine();
+        var plan = emptyPlan();
+        plan.assign(assign(routine.getId(), START_DATE));
+        assertThatThrownBy(() -> plan.personalizeCurrentAssignment(personalize(Optional.empty(),
+                List.of(new AssignedLoad(3, SQUAT_ID, BigDecimal.ZERO))), routine.currentVersion()))
+                .isInstanceOf(InvalidAssignedLoadException.class);
+        assertThat(plan.currentAssignment().orElseThrow().getLoads()).isEmpty();
+    }
+
 }

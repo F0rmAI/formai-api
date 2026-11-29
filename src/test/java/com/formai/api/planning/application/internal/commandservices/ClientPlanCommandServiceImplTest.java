@@ -16,7 +16,7 @@ import com.formai.api.planning.domain.model.events.AssignmentClosed;
 import com.formai.api.planning.domain.model.events.AssignmentPersonalized;
 import com.formai.api.planning.domain.model.events.RoutineAssigned;
 import com.formai.api.planning.domain.model.valueobjects.AssignmentNote;
-import com.formai.api.planning.domain.model.valueobjects.PrescriptionAdjustment;
+import com.formai.api.planning.domain.model.valueobjects.AssignedLoad;
 import com.formai.api.planning.domain.model.valueobjects.RoutineId;
 import com.formai.api.planning.domain.model.valueobjects.TrainingDays;
 import com.formai.api.planning.domain.repositories.ClientPlanRepository;
@@ -218,11 +218,11 @@ class ClientPlanCommandServiceImplTest {
 
         var saved = commandService.handle(new PersonalizeAssignmentCommand(CLIENT_ID, TRAINER_HOLDER_ID,
                 Optional.of(new AssignmentNote("Mind the knee")),
-                List.of(new PrescriptionAdjustment(1, SQUAT_ID, new BigDecimal("40"), 120)))).orElseThrow();
+                List.of(new AssignedLoad(1, SQUAT_ID, new BigDecimal("40"))))).orElseThrow();
 
         assertThat(saved.currentAssignment()).hasValueSatisfying(current -> {
             assertThat(current.getNote().value()).isEqualTo("Mind the knee");
-            assertThat(current.getAdjustments()).hasSize(1);
+            assertThat(current.getLoads()).hasSize(1);
         });
         verify(eventPublisher).publishEvent(new AssignmentPersonalized(CLIENT_ID.value(), routine.getId().value()));
     }
@@ -247,4 +247,29 @@ class ClientPlanCommandServiceImplTest {
                 .isInstanceOf(AssignmentNotFoundException.class);
         verify(eventPublisher, never()).publishEvent(any());
     }
+
+    @Test
+    void shouldSaveClientLoadsFromTheAssignmentCommand() {
+        routineAndActiveClientExist();
+        var loads = List.of(new AssignedLoad(1, SQUAT_ID, new BigDecimal("40.5")));
+        var plan = commandService.handle(new AssignRoutineCommand(routineId, CLIENT_ID, TRAINER_HOLDER_ID,
+                START_DATE, TWO_DAYS, Optional.empty(), loads)).orElseThrow();
+        assertThat(plan.currentAssignment().orElseThrow().getLoads()).containsExactlyElementsOf(loads);
+        verify(eventPublisher).publishEvent(new RoutineAssigned(CLIENT_ID.value(), routineId.value(), START_DATE));
+    }
+
+    @Test
+    void shouldRejectDuplicateOrUnknownPairsBeforeSavingOrPublishingAssignment() {
+        when(routineRepository.findByIdAndHolderId(routineId, TRAINER_HOLDER_ID)).thenReturn(Optional.of(routine()));
+        var load = new AssignedLoad(1, SQUAT_ID, BigDecimal.TEN);
+        for (var loads : List.of(List.of(load, load), List.of(new AssignedLoad(9, SQUAT_ID, BigDecimal.TEN)),
+                List.of(new AssignedLoad(2, SQUAT_ID, BigDecimal.TEN)))) {
+            assertThatThrownBy(() -> commandService.handle(new AssignRoutineCommand(routineId, CLIENT_ID,
+                    TRAINER_HOLDER_ID, START_DATE, TWO_DAYS, Optional.empty(), loads)))
+                    .isInstanceOf(com.formai.api.planning.domain.exceptions.InvalidAssignedLoadException.class);
+        }
+        verify(clientPlanRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
 }

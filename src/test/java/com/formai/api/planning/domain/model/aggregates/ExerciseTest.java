@@ -29,7 +29,7 @@ class ExerciseTest {
         // Assert
         assertThat(exercise.getHolderId()).isEqualTo(TRAINER_HOLDER_ID);
         assertThat(exercise.getName().value()).isEqualTo("Squat");
-        assertThat(exercise.getMuscleGroup().value()).isEqualTo("Cuádriceps");
+        assertThat(exercise.getMuscleGroup().value()).isEqualTo("Piernas");
         assertThat(exercise.getEquipment()).isEqualTo("Barbell");
         assertThat(exercise.getStatus()).isEqualTo(ExerciseStatus.ACTIVE);
     }
@@ -37,7 +37,7 @@ class ExerciseTest {
     @Test
     void shouldLeaveEquipmentEmptyWhenNoneIsGiven() {
         var exercise = Exercise.create(new CreateExerciseCommand(TRAINER_HOLDER_ID, new ExerciseName(" Push-up "),
-                new MuscleGroup("Pectoral"), Optional.of("  ")));
+                new MuscleGroup("Pecho"), Optional.of("  ")));
 
         assertThat(exercise.getName().value()).isEqualTo("Push-up");
         assertThat(exercise.getEquipment()).isNull();
@@ -87,4 +87,16 @@ class ExerciseTest {
         assertThat(global.isGlobal()).isTrue();
         assertThat(global.origin()).isEqualTo(ExerciseOrigin.GLOBAL);
     }
+
+    @Test
+    void shouldRejectFormerStandardGroupsButReadLegacyValues() {
+        for (var group : java.util.List.of("Pectoral", "Cuádriceps", "Core", "Hombros", "Bíceps",
+                "Tríceps", "Glúteos", "Isquiotibiales", "Pantorrillas", "Cuerpo completo")) {
+            assertThat(new MuscleGroup(group).value()).isEqualTo(group);
+            assertThatThrownBy(() -> Exercise.create(new CreateExerciseCommand(TRAINER_HOLDER_ID,
+                    new ExerciseName("Legacy"), new MuscleGroup(group), Optional.empty())))
+                    .isInstanceOf(InvalidMuscleGroupException.class);
+        }
+    }
+
 }

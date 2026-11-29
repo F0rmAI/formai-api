@@ -75,8 +75,7 @@ class PlanningQueryServicesTest {
         assertThat(new ExerciseQueryServiceImpl(exerciseRepository, routineRepository)
                 .handle(new GetMuscleGroupsQuery()))
                 .extracting(MuscleGroup::value)
-                .contains("Pectoral", "Cuádriceps", "Cuerpo completo")
-                .hasSize(11);
+                .containsExactly("Pecho", "Espalda", "Piernas");
     }
 
     @Test

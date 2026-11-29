@@ -62,7 +62,7 @@ class ExercisesControllerTest {
 
     private static final RequestPostProcessor TRAINER = user(TRAINER_HOLDER_ID).roles("TRAINER");
 
-    private static final String SQUAT_BODY = "{\"name\":\"Squat\",\"muscleGroup\":\"Cuádriceps\",\"equipment\":\"Barbell\"}";
+    private static final String SQUAT_BODY = "{\"name\":\"Squat\",\"muscleGroup\":\"Piernas\",\"equipment\":\"Barbell\"}";
 
     @Autowired
     MockMvc mockMvc;
@@ -85,7 +85,7 @@ class ExercisesControllerTest {
                 .andExpect(jsonPath("$.origin").value("OWN"))
                 .andExpect(jsonPath("$.routineCount").value(0))
                 .andExpect(jsonPath("$.id").value(SQUAT_ID.value().toString()))
-                .andExpect(jsonPath("$.muscleGroup").value("Cuádriceps"))
+                .andExpect(jsonPath("$.muscleGroup").value("Piernas"))
                 .andExpect(jsonPath("$.equipment").value("Barbell"))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
     }
@@ -93,7 +93,7 @@ class ExercisesControllerTest {
     @Test
     void shouldReturn400WhenTheNameIsMissing() throws Exception {
         mockMvc.perform(post("/api/v1/exercises").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"muscleGroup\":\"Cuádriceps\"}").with(TRAINER))
+                        .content("{\"muscleGroup\":\"Piernas\"}").with(TRAINER))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(exerciseCommandService);
@@ -121,12 +121,12 @@ class ExercisesControllerTest {
     void shouldListTheCatalogFilteredBySearchMuscleGroupOriginAndStatus() throws Exception {
         when(exerciseQueryService.handle(argThat((GetExercisesQuery query) ->
                 query.search().equals(Optional.of("squ")) && query.status().equals(Optional.of(ExerciseStatus.ACTIVE))
-                        && query.muscleGroup().equals(Optional.of(new MuscleGroup("Cuádriceps")))
+                        && query.muscleGroup().equals(Optional.of(new MuscleGroup("Piernas")))
                         && query.origin().equals(Optional.of(ExerciseOrigin.GLOBAL)))))
                 .thenReturn(new ExerciseSummaryPage(List.of(new ExerciseSummary(globalSquat(), 3)), 0, 20, 1, 1));
 
         mockMvc.perform(get("/api/v1/exercises").param("search", "squ").param("status", "active")
-                        .param("muscleGroup", "Cuádriceps").param("origin", "global").with(TRAINER))
+                        .param("muscleGroup", "Piernas").param("origin", "global").with(TRAINER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].name").value("Squat"))
                 .andExpect(jsonPath("$.content[0].origin").value("GLOBAL"))
@@ -265,4 +265,74 @@ class ExercisesControllerTest {
         exercise.setHolderId(null);
         return exercise;
     }
+
+    private static final RequestPostProcessor ADMIN = user("99999999-9999-9999-9999-999999999999").roles("ADMINISTRATOR");
+
+    @Test
+    void shouldAllowAdministratorsToListGlobalExercisesWithMachineIds() throws Exception {
+        var exercise = globalSquat();
+        var machineId = UUID.randomUUID();
+        exercise.setMachineId(new MachineId(machineId));
+        when(exerciseQueryService.handle(argThat((GetExercisesQuery query) ->
+                query.origin().equals(Optional.of(ExerciseOrigin.GLOBAL)))))
+                .thenReturn(new ExerciseSummaryPage(List.of(new ExerciseSummary(exercise, 0)), 0, 20, 1, 1));
+        mockMvc.perform(get("/api/v1/exercises").param("origin", "GLOBAL").with(ADMIN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].origin").value("GLOBAL"))
+                .andExpect(jsonPath("$.content[0].machineId").value(machineId.toString()));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"", "OWN"})
+    void shouldDenyAdministratorsListingOutsideTheGlobalCatalog(String origin) throws Exception {
+        mockMvc.perform(get("/api/v1/exercises").param("origin", origin).with(ADMIN))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(exerciseQueryService);
+    }
+
+    @Test
+    void shouldPassOnlyGlobalScopeWhenAnAdministratorLinksAnExercise() throws Exception {
+        var linked = globalSquat();
+        var machineId = UUID.randomUUID();
+        linked.setMachineId(new MachineId(machineId));
+        when(exerciseCommandService.handle(new LinkExerciseToMachineCommand(SQUAT_ID, null, new MachineId(machineId))))
+                .thenReturn(Optional.of(linked));
+        returnsSummaryOf(linked, 0);
+        mockMvc.perform(put("/api/v1/exercises/{id}/machine-link", SQUAT_ID.value()).with(ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"machineId\":\"" + machineId + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.origin").value("GLOBAL"))
+                .andExpect(jsonPath("$.machineId").value(machineId.toString()));
+        verify(exerciseCommandService).handle(new LinkExerciseToMachineCommand(SQUAT_ID, null, new MachineId(machineId)));
+    }
+
+    @Test
+    void shouldReturn404ForANonGlobalExerciseWhenAnAdministratorLinks() throws Exception {
+        when(exerciseCommandService.handle(any(LinkExerciseToMachineCommand.class)))
+                .thenThrow(new ExerciseNotFoundException());
+        mockMvc.perform(put("/api/v1/exercises/{id}/machine-link", SQUAT_ID.value()).with(ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"machineId\":\"" + UUID.randomUUID() + "\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturn422ForAnUnpublishedMachineWhenAnAdministratorLinks() throws Exception {
+        when(exerciseCommandService.handle(any(LinkExerciseToMachineCommand.class)))
+                .thenThrow(new MachineNotPublishedException());
+        mockMvc.perform(put("/api/v1/exercises/{id}/machine-link", SQUAT_ID.value()).with(ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"machineId\":\"" + UUID.randomUUID() + "\"}"))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void shouldKeepOtherExerciseRoutesTrainerOnly() throws Exception {
+        mockMvc.perform(post("/api/v1/exercises").with(ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON).content(SQUAT_BODY)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/exercises/{id}", SQUAT_ID.value()).with(ADMIN)).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/v1/exercises/{id}", SQUAT_ID.value()).with(ADMIN)).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/exercises/{id}/archivals", SQUAT_ID.value()).with(ADMIN)).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/exercises/{id}/restorations", SQUAT_ID.value()).with(ADMIN)).andExpect(status().isForbidden());
+        verifyNoInteractions(exerciseCommandService, exerciseQueryService);
+    }
+
 }

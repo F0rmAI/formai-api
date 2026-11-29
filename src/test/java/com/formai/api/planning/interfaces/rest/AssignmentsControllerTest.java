@@ -8,7 +8,7 @@ import com.formai.api.planning.domain.model.commands.PersonalizeAssignmentComman
 import com.formai.api.planning.domain.model.queries.GetClientPlanQuery;
 import com.formai.api.planning.domain.model.queries.GetRoutineByIdQuery;
 import com.formai.api.planning.domain.model.valueobjects.AssignmentNote;
-import com.formai.api.planning.domain.model.valueobjects.PrescriptionAdjustment;
+import com.formai.api.planning.domain.model.valueobjects.AssignedLoad;
 import com.formai.api.planning.domain.model.valueobjects.RoutineId;
 import com.formai.api.planning.domain.model.valueobjects.TrainingDays;
 import com.formai.api.planning.domain.services.ClientPlanCommandService;
@@ -114,23 +114,23 @@ class AssignmentsControllerTest {
                 TrainingDays.everyDay()));
         plan.personalizeCurrentAssignment(new PersonalizeAssignmentCommand(CLIENT_ID, TRAINER_HOLDER_ID,
                 Optional.of(new AssignmentNote("Keep the back straight")),
-                List.of(new PrescriptionAdjustment(1, SQUAT_ID, new BigDecimal("50"), 90))), current.currentVersion());
+                List.of(new AssignedLoad(1, SQUAT_ID, new BigDecimal("50")))), current.currentVersion());
         when(clientPlanCommandService.handle(argThat((PersonalizeAssignmentCommand command) ->
                 command.clientId().equals(CLIENT_ID) && command.holderId().equals(TRAINER_HOLDER_ID)
                         && command.note().map(AssignmentNote::value).equals(Optional.of("Keep the back straight"))
-                        && command.adjustments().size() == 1)))
+                        && command.loads().size() == 1)))
                 .thenReturn(Optional.of(plan));
         when(routineQueryService.handle(any(GetRoutineByIdQuery.class))).thenReturn(Optional.of(current));
 
         mockMvc.perform(put("/api/v1/clients/" + CLIENT_ID.value() + "/assignments/current")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"note\":\"Keep the back straight\",\"adjustments\":[{\"sessionOrder\":1,"
+                        .content("{\"note\":\"Keep the back straight\",\"loads\":[{\"sessionOrder\":1,"
                                 + "\"exerciseId\":\"" + SQUAT_ID.value() + "\",\"targetLoadKg\":50,\"restSeconds\":90}]}")
                         .with(TRAINER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.note").value("Keep the back straight"))
-                .andExpect(jsonPath("$.adjustments[0].targetLoadKg").value(50))
-                .andExpect(jsonPath("$.adjustments[0].restSeconds").value(90))
+                .andExpect(jsonPath("$.loads[0].targetLoadKg").value(50))
+                .andExpect(jsonPath("$.loads[0].restSeconds").doesNotExist())
                 .andExpect(jsonPath("$.current").value(true));
     }
 
@@ -145,10 +145,10 @@ class AssignmentsControllerTest {
     }
 
     @Test
-    void shouldReturn422ForAnAdjustmentWithNothingToChange() throws Exception {
+    void shouldReturn422ForAnAssignedLoadWithoutATargetLoad() throws Exception {
         mockMvc.perform(put("/api/v1/clients/" + CLIENT_ID.value() + "/assignments/current")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"adjustments\":[{\"sessionOrder\":1,\"exerciseId\":\"" + SQUAT_ID.value() + "\"}]}")
+                        .content("{\"loads\":[{\"sessionOrder\":1,\"exerciseId\":\"" + SQUAT_ID.value() + "\"}]}")
                         .with(TRAINER))
                 .andExpect(status().isUnprocessableEntity());
 
@@ -171,11 +171,11 @@ class AssignmentsControllerTest {
                 .andExpect(status().isForbidden());
     }
     @Test
-    void shouldRejectFractionalRestWithoutTruncatingIt() throws Exception {
+    void shouldRejectFractionalSessionOrderWithoutTruncatingIt() throws Exception {
         mockMvc.perform(put("/api/v1/clients/" + CLIENT_ID.value() + "/assignments/current")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"adjustments\":[{\"sessionOrder\":1,\"exerciseId\":\"" + SQUAT_ID.value()
-                                + "\",\"restSeconds\":1.5}]}").with(TRAINER))
+                        .content("{\"loads\":[{\"sessionOrder\":1.5,\"exerciseId\":\"" + SQUAT_ID.value()
+                                + "\",\"targetLoadKg\":10}]}").with(TRAINER))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(clientPlanCommandService);
@@ -190,4 +190,34 @@ class AssignmentsControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{}").with(TRAINER))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void shouldClearLoadsAndTheNote() throws Exception {
+        var routine = routine();
+        var plan = emptyPlan();
+        plan.assign(new AssignRoutineCommand(routine.getId(), CLIENT_ID, TRAINER_HOLDER_ID, START_DATE,
+                TrainingDays.everyDay()));
+        when(clientPlanCommandService.handle(argThat((PersonalizeAssignmentCommand command) ->
+                command.loads().isEmpty() && command.note().isEmpty()))).thenReturn(Optional.of(plan));
+        when(routineQueryService.handle(any(GetRoutineByIdQuery.class))).thenReturn(Optional.of(routine));
+        mockMvc.perform(put("/api/v1/clients/{id}/assignments/current", CLIENT_ID.value())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"note\":\"  \",\"loads\":[]}").with(TRAINER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.loads").isEmpty())
+                .andExpect(jsonPath("$.adjustments").doesNotExist())
+                .andExpect(jsonPath("$.note").doesNotExist());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"-0.5", "null"})
+    void shouldRejectANegativeOrNullLoadWhenUpdating(String value) throws Exception {
+        var body = """
+                {"loads":[{"sessionOrder":1,"exerciseId":"%s","targetLoadKg":%s}]}
+                """.formatted(SQUAT_ID.value(), value);
+        mockMvc.perform(put("/api/v1/clients/{id}/assignments/current", CLIENT_ID.value())
+                        .contentType(MediaType.APPLICATION_JSON).content(body).with(TRAINER))
+                .andExpect(status().isUnprocessableEntity());
+        verifyNoInteractions(clientPlanCommandService);
+    }
+
 }

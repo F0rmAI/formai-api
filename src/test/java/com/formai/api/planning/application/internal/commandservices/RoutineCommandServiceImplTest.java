@@ -59,7 +59,7 @@ class RoutineCommandServiceImplTest {
 
     private static List<RoutineSession> legsDayWithoutNames() {
         return List.of(new RoutineSession(1, "Day A · Legs",
-                List.of(new PrescribedExercise(SQUAT_ID, null, prescription(3, 10, "60")))));
+                List.of(new PrescribedExercise(SQUAT_ID, null, prescription(3, 10)))));
     }
 
     private void savesReturnTheRoutine() {

@@ -100,4 +100,20 @@ class ExternalServicesTest {
         assertThat(page.items()).containsExactly(new TrainerClient(CLIENT_ID, "Luis Ramos", "ACTIVE"));
         assertThat(page.totalElements()).isEqualTo(1);
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.NullSource
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"0", "40.5"})
+    void shouldCarryAssignedOrFreeLoadsAcrossThePlanningBoundary(String kilograms) {
+        var load = kilograms == null ? null : new BigDecimal(kilograms);
+        var snapshot = new ActiveRoutineSnapshot(CLIENT_ID.value(), ROUTINE_ID.value(), "Strength", 1, START_DATE,
+                Set.of("MONDAY"), List.of(new SessionSnapshot(1, "A", List.of(
+                        new PrescribedExerciseSnapshot(UUID.randomUUID(), "Squat", 3, 10, load, 90)))), null);
+        when(planningContextFacade.fetchActiveRoutine(CLIENT_ID.value())).thenReturn(Optional.of(snapshot));
+        var exercise = new ExternalPlanningService(planningContextFacade).fetchActiveRoutine(CLIENT_ID).orElseThrow()
+                .days().getFirst().exercises().getFirst();
+        assertThat(exercise.targetLoadKg()).isEqualTo(load);
+        assertThat(exercise.restSeconds()).isEqualTo(90);
+    }
+
 }

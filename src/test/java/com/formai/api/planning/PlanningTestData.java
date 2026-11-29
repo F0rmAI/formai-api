@@ -14,7 +14,6 @@ import com.formai.api.planning.domain.model.valueobjects.MuscleGroup;
 import com.formai.api.planning.domain.model.valueobjects.Prescription;
 import com.formai.api.planning.domain.model.valueobjects.RoutineName;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -33,21 +32,21 @@ public final class PlanningTestData {
 
     public static Exercise squat() {
         var exercise = Exercise.create(new CreateExerciseCommand(TRAINER_HOLDER_ID, new ExerciseName("Squat"),
-                new MuscleGroup("Cuádriceps"), Optional.of("Barbell")));
+                new MuscleGroup("Piernas"), Optional.of("Barbell")));
         exercise.setId(SQUAT_ID);
         return exercise;
     }
 
-    public static Prescription prescription(int sets, int reps, String targetLoadKg) {
-        return new Prescription(sets, reps, new BigDecimal(targetLoadKg), 90);
+    public static Prescription prescription(int sets, int reps) {
+        return new Prescription(sets, reps, 90);
     }
 
     public static List<RoutineSession> twoSessions() {
         return List.of(
                 new RoutineSession(1, "Day A · Legs",
-                        List.of(new PrescribedExercise(SQUAT_ID, "Squat", prescription(3, 10, "60")))),
+                        List.of(new PrescribedExercise(SQUAT_ID, "Squat", prescription(3, 10)))),
                 new RoutineSession(2, "Day B · Back",
-                        List.of(new PrescribedExercise(DEADLIFT_ID, "Deadlift", prescription(2, 5, "100")))));
+                        List.of(new PrescribedExercise(DEADLIFT_ID, "Deadlift", prescription(2, 5)))));
     }
 
     public static Routine routine() {
